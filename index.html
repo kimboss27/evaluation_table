@@ -244,10 +244,10 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 
 /* FAC */
 .faclist{display:grid;gap:8px}
-.facrow{position:relative;display:grid;grid-template-columns:44px minmax(120px,170px) 1fr 24px;align-items:center;gap:12px;text-align:left;min-height:60px;border-radius:14px;border:1.5px solid var(--line);background:#fff;padding:10px 14px;transition:all .12s}
+.facrow{position:relative;display:grid;grid-template-columns:44px minmax(185px,215px) 1fr 24px;align-items:center;gap:12px;text-align:left;min-height:60px;border-radius:14px;border:1.5px solid var(--line);background:#fff;padding:10px 14px;transition:all .12s}
 .facrow:hover{border-color:var(--teal-line);background:var(--teal-soft)}
 .fnum{width:40px;height:40px;border-radius:12px;background:#f1f5f9;color:var(--navy);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:17px}
-.fgrade{font-weight:700;color:var(--slate)}
+.fgrade{word-break:keep-all;white-space:nowrap;font-weight:700;color:var(--slate)}
 .fdef{color:var(--muted);font-size:14px}
 .facrow .check{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;color:transparent;border:1.5px solid #e2e8f0}
 .facrow.on{background:#fffbeb;border-color:#f59e0b;box-shadow:0 3px 10px rgba(245,158,11,.18)}
@@ -316,6 +316,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   .vasbtns{grid-template-columns:repeat(6,1fr)}
   .actions{flex-direction:column}
   .facrow{grid-template-columns:40px 1fr 22px;gap:8px 10px;padding:10px}
+.facrow .fgrade{white-space:normal}
   .fdef{grid-column:2/3;font-size:13px}
   .facrow .check{grid-column:3;grid-row:1/3}
   .kmbi th.item{min-width:104px}
@@ -410,6 +411,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 input[list]::-webkit-calendar-picker-indicator{display:none!important}
 input[type=search]::-webkit-search-cancel-button,input[type=search]::-webkit-search-decoration{-webkit-appearance:none;appearance:none}
 input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+
+.ien{font-weight:400;font-size:11.5px;color:var(--muted);display:inline-block}
 </style>
 </head>
 <body>
@@ -486,21 +489,25 @@ var FAC_ROWS = [
 ];
 var KMBI_LEVELS = ['수행 불가', '상당한 도움', '중간 도움', '최소 도움', '완전 독립'];
 var KMBI_ROWS = [
-  { name: '개인위생', scores: [0, 1, 3, 4, 5] },
-  { name: '목욕하기', scores: [0, 1, 3, 4, 5] },
-  { name: '식사하기', scores: [0, 2, 5, 8, 10] },
-  { name: '용변', scores: [0, 2, 5, 8, 10] },
-  { name: '계단오르기', scores: [0, 2, 5, 8, 10] },
-  { name: '옷입기', scores: [0, 2, 5, 8, 10] },
-  { name: '배변조절', scores: [0, 2, 5, 8, 10] },
-  { name: '배뇨조절', scores: [0, 2, 5, 8, 10] },
-  { name: '휠체어/보행', scores: [0, 3, 8, 12, 15] },
-  { name: '의자/침대이동', scores: [0, 3, 8, 12, 15] }
+  { name: '개인위생', en: 'personal hygiene', scores: [0, 1, 3, 4, 5] },
+  { name: '목욕하기', en: 'bathing self', scores: [0, 1, 3, 4, 5] },
+  { name: '식사하기', en: 'feeding', scores: [0, 2, 5, 8, 10] },
+  { name: '화장실 사용', en: 'toilet', scores: [0, 2, 5, 8, 10] },
+  { name: '계단 오르기', en: 'stair climbing', scores: [0, 2, 5, 8, 10] },
+  { name: '옷 입기', en: 'dressing', scores: [0, 2, 5, 8, 10] },
+  { name: '대변조절', en: 'bowel control', scores: [0, 2, 5, 8, 10] },
+  { name: '소변조절', en: 'bladder control', scores: [0, 2, 5, 8, 10] },
+  { name: '휠체어/보행', en: 'ambulation / wheelchair', walk: [0, 3, 8, 12, 15], chair: [0, 1, 3, 4, 5] },
+  { name: '의자/침대 이동', en: 'chair/bed transfers', scores: [0, 3, 8, 12, 15] }
 ];
 var MAS_UE = [['SHOULDER', 'Abd.'], ['ELBOW', 'Ext.'], ['Forearm', 'Sup.'], ['WRIST', 'Ext.'], ['FINGER', 'Ext.']];
 var MAS_LE = [['HIP', 'Abd.'], ['KNEE', 'Ext.'], ['ANKLE', 'D/F']];
 
-function kmbiScores(row) { return KMBI_ROWS[row].scores; }
+function kmbiScores(rowIdx, mode) {
+  var r = KMBI_ROWS[rowIdx];
+  if (rowIdx === 8) return mode === 'walk' ? r.walk : r.chair;
+  return r.scores;
+}
 function kmbiLevel(total) {
   if (total >= 100) return '완전 독립(independent)';
   if (total >= 91) return '최소 의존(minimal dependent)';
@@ -872,6 +879,13 @@ function buildSectionXml(sectionXml, rec, hlMap) {
       d.setCellText(T.KMBI, 2 + c, 1 + i, val);
     }
   }
+  if (rec.kmbi.mode === 'chair') d.setCellText(T.KMBI, 1, 9, '휠체어/보행(휠체어)');
+  d.setCellText(T.KMBI, 1, 4, '화장실 사용');
+  d.setCellText(T.KMBI, 1, 5, '계단 오르기');
+  d.setCellText(T.KMBI, 1, 6, '옷 입기');
+  d.setCellText(T.KMBI, 1, 7, '대변조절');
+  d.setCellText(T.KMBI, 1, 8, '소변조절');
+  d.setCellText(T.KMBI, 1, 10, '의자/침대 이동');
   d.setCellText(T.KMBI, 0, 11, kmbiSummary(rec));
   // FAC
   if (rec.fac !== '' && rec.fac !== null && rec.fac !== undefined) {
@@ -1295,7 +1309,10 @@ if (typeof globalThis !== 'undefined') {
     for (var i = 0; i < 10; i++) {
       var row = KMBI_ROWS[i];
       var scores = kmbiScores(i, r.kmbi.mode);
-      var label = '<span class="iname">' + esc(row.name) + '</span>';
+      var label = '<span class="iname">' + esc(row.name) + ' <small class="ien">(' + esc(row.en) + ')</small></span>';
+      if (i === 8) {
+        label = '<div class="modes" role="group" aria-label="9번 항목 보행/휠체어 선택"><button type="button" class="mode' + (r.kmbi.mode === 'walk' ? ' on' : '') + '" data-mode="walk">보행(ambulation) <small>0~15</small></button><button type="button" class="mode' + (r.kmbi.mode === 'chair' ? ' on' : '') + '" data-mode="chair">휠체어(wheelchair) <small>0~5</small></button></div>';
+      }
 
       h += '<tr><th class="c-no">' + (i + 1) + '</th><th class="item">' + label + '</th>';
       for (var c = 0; c < 5; c++) {
@@ -1574,6 +1591,7 @@ if (typeof globalThis !== 'undefined') {
     h += '<div class="psub">수정된바델지수 <i>K-MBI</i></div><table class="pt kmbi"><tr><th></th><th>항목</th>' + KMBI_LEVELS.map(function (l) { return '<th>' + l.replace(' ', '<br>') + '</th>'; }).join('') + '</tr>';
     for (var i = 0; i < 10; i++) {
       var nm = KMBI_ROWS[i].name;
+      if (i === 8 && r.kmbi.mode === 'chair') nm = '휠체어/보행(휠체어)';
       h += '<tr><th>' + (i + 1) + '</th><td>' + esc(nm) + '</td>';
       for (var c = 0; c < 5; c++) { var on = r.kmbi.sel[i] !== null && Number(r.kmbi.sel[i]) === c; h += '<td>' + (on ? kmbiScores(i, r.kmbi.mode)[c] : '') + '</td>'; }
       h += '</tr>';
