@@ -110,7 +110,8 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .fld{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:14px;color:var(--slate);min-width:0} /* 모바일: 날짜 입력 등 고유 최소폭 때문에 그리드 칸이 화면보다 넓어지는 것 방지 */
 .fld small{font-weight:400;color:var(--muted);font-size:12px}
 .fld.full{grid-column:1/-1}
-.fld input,.fld textarea,.vashead .vaslabel{flex:1;min-width:0;font-size:14px;font-weight:700;color:var(--ink)}.vashead input,.mascomment input,.chips .aidinput{width:100%;min-height:46px;border:1px solid #cbd5e1;border-radius:12px;padding:8px 12px;background:#fff;transition:border-color .15s, box-shadow .15s}
+.vashead .vaslabel{flex:1;min-width:0;font-size:14px;font-weight:700;color:var(--ink)}
+.fld input,.fld textarea,.vashead input,.mascomment input,.chips .aidinput{width:100%;min-height:46px;border:1px solid #cbd5e1;border-radius:12px;padding:8px 12px;background:#fff;transition:border-color .15s, box-shadow .15s}
 .fld textarea{resize:vertical;line-height:1.55}
 .fld input:focus,.fld textarea:focus,.vashead input:focus,.mascomment input:focus,.chips .aidinput:focus{outline:none;border-color:var(--teal-600);box-shadow:0 0 0 3px rgba(13,148,136,.15)}
 .row{display:flex;gap:6px;align-items:center}
@@ -493,17 +494,13 @@ var KMBI_ROWS = [
   { name: '옷입기', scores: [0, 2, 5, 8, 10] },
   { name: '배변조절', scores: [0, 2, 5, 8, 10] },
   { name: '배뇨조절', scores: [0, 2, 5, 8, 10] },
-  { name: '휠체어/보행', walk: [0, 3, 8, 12, 15], chair: [0, 1, 3, 4, 5] },
+  { name: '휠체어/보행', scores: [0, 3, 8, 12, 15] },
   { name: '의자/침대이동', scores: [0, 3, 8, 12, 15] }
 ];
 var MAS_UE = [['SHOULDER', 'Abd.'], ['ELBOW', 'Ext.'], ['Forearm', 'Sup.'], ['WRIST', 'Ext.'], ['FINGER', 'Ext.']];
 var MAS_LE = [['HIP', 'Abd.'], ['KNEE', 'Ext.'], ['ANKLE', 'D/F']];
 
-function kmbiScores(rowIdx, mode) {
-  var r = KMBI_ROWS[rowIdx];
-  if (rowIdx === 8) return mode === 'walk' ? r.walk : r.chair;
-  return r.scores;
-}
+function kmbiScores(row) { return KMBI_ROWS[row].scores; }
 function kmbiLevel(total) {
   if (total >= 100) return '완전 독립(independent)';
   if (total >= 91) return '최소 의존(minimal dependent)';
@@ -875,7 +872,6 @@ function buildSectionXml(sectionXml, rec, hlMap) {
       d.setCellText(T.KMBI, 2 + c, 1 + i, val);
     }
   }
-  if (rec.kmbi.mode === 'chair') d.setCellText(T.KMBI, 1, 9, '휠체어/보행(휠체어)');
   d.setCellText(T.KMBI, 0, 11, kmbiSummary(rec));
   // FAC
   if (rec.fac !== '' && rec.fac !== null && rec.fac !== undefined) {
@@ -1300,9 +1296,7 @@ if (typeof globalThis !== 'undefined') {
       var row = KMBI_ROWS[i];
       var scores = kmbiScores(i, r.kmbi.mode);
       var label = '<span class="iname">' + esc(row.name) + '</span>';
-      if (i === 8) {
-        label = '<div class="modes" role="group" aria-label="9번 항목 보행/휠체어 선택"><button type="button" class="mode' + (r.kmbi.mode === 'walk' ? ' on' : '') + '" data-mode="walk">보행 <small>(0~15)</small></button><button type="button" class="mode' + (r.kmbi.mode === 'chair' ? ' on' : '') + '" data-mode="chair">휠체어 <small>(0~5)</small></button></div>';
-      }
+
       h += '<tr><th class="c-no">' + (i + 1) + '</th><th class="item">' + label + '</th>';
       for (var c = 0; c < 5; c++) {
         var on = r.kmbi.sel[i] !== null && Number(r.kmbi.sel[i]) === c;
@@ -1580,7 +1574,6 @@ if (typeof globalThis !== 'undefined') {
     h += '<div class="psub">수정된바델지수 <i>K-MBI</i></div><table class="pt kmbi"><tr><th></th><th>항목</th>' + KMBI_LEVELS.map(function (l) { return '<th>' + l.replace(' ', '<br>') + '</th>'; }).join('') + '</tr>';
     for (var i = 0; i < 10; i++) {
       var nm = KMBI_ROWS[i].name;
-      if (i === 8 && r.kmbi.mode === 'chair') nm = '휠체어/보행(휠체어)';
       h += '<tr><th>' + (i + 1) + '</th><td>' + esc(nm) + '</td>';
       for (var c = 0; c < 5; c++) { var on = r.kmbi.sel[i] !== null && Number(r.kmbi.sel[i]) === c; h += '<td>' + (on ? kmbiScores(i, r.kmbi.mode)[c] : '') + '</td>'; }
       h += '</tr>';
