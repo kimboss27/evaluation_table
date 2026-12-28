@@ -650,6 +650,52 @@ input[type=date]::-webkit-calendar-picker-indicator{margin-left:auto}
   .pt.fac td,.pt.fac tr.hl td{background:#fff!important;font-weight:normal}
   .pt.fac td:first-child{background:#f8fafc!important;font-weight:bold}
 }
+
+/* ===== GitHub 비공개 Gist 동기화 ===== */
+.syncbtn{position:relative;gap:6px;padding:0 12px}
+.syncbtn .synclabel{font-weight:600}
+.syncbtn .syncdot{width:9px;height:9px;border-radius:50%;background:#94a3b8;flex:none;box-shadow:0 0 0 2px rgba(255,255,255,.18)}
+.syncbtn[data-state=ok] .syncdot{background:#34d399}
+.syncbtn[data-state=syncing] .syncdot{background:#fbbf24;animation:syncpulse 1s ease-in-out infinite}
+.syncbtn[data-state=error] .syncdot{background:#f87171}
+@keyframes syncpulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.45;transform:scale(.8)}}
+.syncmodal{position:fixed;inset:0;background:rgba(15,23,42,.45);display:none;align-items:center;justify-content:center;z-index:85;padding:16px}
+.syncmodal.show{display:flex}
+.syncbox{background:#fff;border-radius:18px;padding:20px;max-width:460px;width:100%;max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow:auto;box-shadow:0 20px 50px rgba(15,23,42,.3);box-sizing:border-box}
+.synchead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.synchead h3{margin:0;font-size:17px;color:var(--navy)}
+.syncclose{width:40px;height:40px;border-radius:10px;border:0;background:#f1f5f9;color:#475569;font-size:18px;flex:none}
+.syncbanner{display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:12px;background:#f1f5f9;color:#475569;font-weight:700;font-size:14px;margin-bottom:14px;word-break:keep-all}
+.syncbanner .syncdot{width:10px;height:10px;border-radius:50%;background:#94a3b8;flex:none}
+.syncbanner[data-state=ok]{background:#ecfdf5;color:#047857}
+.syncbanner[data-state=ok] .syncdot{background:#10b981}
+.syncbanner[data-state=syncing]{background:#fffbeb;color:#b45309}
+.syncbanner[data-state=syncing] .syncdot{background:#f59e0b;animation:syncpulse 1s ease-in-out infinite}
+.syncbanner[data-state=error]{background:#fef2f2;color:#b91c1c}
+.syncbanner[data-state=error] .syncdot{background:#ef4444}
+.syncbanner[data-state=offline]{background:#f8fafc;color:#475569}
+.syncfield label{display:block;font-weight:700;color:var(--navy);font-size:14px;margin-bottom:6px}
+.syncfield input{width:100%;min-height:46px;border:1px solid #cbd5e1;border-radius:12px;padding:8px 12px;background:#fff;box-sizing:border-box;font-size:16px}
+.syncsaved{font-size:12.5px;color:var(--muted);margin-top:5px}
+.synclink{display:inline-flex;align-items:center;gap:6px;margin-top:12px;color:var(--teal-700);font-weight:700;font-size:14px;text-decoration:underline;word-break:keep-all}
+.syncsteps{margin:8px 0 0;padding-left:20px;color:var(--slate);font-size:13.5px;line-height:1.6;word-break:keep-all}
+.syncsteps b{color:var(--navy)}
+.syncauto{display:flex;align-items:center;gap:10px;margin-top:14px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;font-weight:700;color:var(--navy);cursor:pointer}
+.syncauto input{width:20px;height:20px;accent-color:var(--teal);flex:none}
+.syncbtns{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.syncbtns .btn{flex:1 1 auto;min-height:46px}
+.syncprivacy{margin:12px 0 0;font-size:12.5px;color:var(--muted);line-height:1.5;word-break:keep-all}
+@media (max-width: 768px){
+  .syncbtn{padding:0;min-width:44px;justify-content:center}
+  .syncbtn .synclabel{display:none}
+  .syncbtn .syncdot{position:absolute;top:7px;right:7px;width:8px;height:8px}
+  .topbar .top-export{padding:0 10px}
+}
+@media (max-width: 380px){
+  .topbar{gap:6px;padding-left:10px;padding-right:10px}
+  .topright{gap:6px}
+}
+@media print{ .syncmodal,.syncbtn{display:none!important} }
 </style>
 </head>
 <body>
@@ -659,6 +705,7 @@ input[type=date]::-webkit-calendar-picker-indicator{margin-left:auto}
   <div class="topright">
     <span class="kmbiPill" title="K-MBI 합산점수"></span>
     <span class="saveStatus" id="saveStatus"><span class="sdot"></span><span class="stxt"></span></span>
+    <button type="button" class="tbtn syncbtn" id="syncBtn" data-state="off" title="동기화 · 미연결" aria-label="동기화 · 미연결"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19a4.5 4.5 0 0 0 .5-8.97A6 6 0 0 0 6.34 8.5 4.5 4.5 0 0 0 7 19z"/></svg><span class="synclabel">동기화</span><span class="syncdot" aria-hidden="true"></span></button>
     <button type="button" class="tbtn hide-m" data-act="print">인쇄/PDF</button>
     <button type="button" class="tbtn primary top-export" data-act="exportHwpx">HWPX 저장</button>
   </div>
@@ -694,6 +741,30 @@ input[type=date]::-webkit-calendar-picker-indicator{margin-left:auto}
 <div class="toast" id="toast" role="status"></div>
 <div class="modal" id="modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
   <div class="modalbox"><h3 id="modalTitle"></h3><p id="modalMsg"></p><div class="modalbtns" id="modalBtns"></div></div>
+</div>
+<div class="syncmodal" id="syncModal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="syncTitle">
+  <div class="syncbox">
+    <div class="synchead"><h3 id="syncTitle">GitHub 비공개 Gist 동기화</h3><button type="button" class="syncclose" data-sync="close" aria-label="닫기">✕</button></div>
+    <div class="syncbanner" id="syncBanner" data-state="off"><span class="syncdot" aria-hidden="true"></span><span id="syncBannerText">미연결</span></div>
+    <div class="syncfield">
+      <label for="syncToken">GitHub Token</label>
+      <input type="password" id="syncToken" placeholder="ghp_... 또는 github_pat_..." autocomplete="off" autocapitalize="off" spellcheck="false">
+      <div class="syncsaved" id="syncSaved" hidden>토큰이 이 기기에 저장되어 있습니다. 바꾸려면 새 토큰을 입력하세요.</div>
+    </div>
+    <a class="synclink" href="https://github.com/settings/tokens/new?scopes=gist&amp;description=PT-Chart-Sync" target="_blank" rel="noopener noreferrer">GitHub 토큰 만들기 (gist 권한 자동 선택) ↗</a>
+    <ol class="syncsteps">
+      <li>위 링크에서 GitHub에 로그인한 뒤 <b>Generate token</b>을 누릅니다.</li>
+      <li>만들어진 토큰(<b>ghp_...</b> 또는 <b>github_pat_...</b>)을 복사합니다.</li>
+      <li>위 칸에 붙여 넣고 <b>연결 및 지금 동기화</b>를 누릅니다. 다른 기기에서도 같은 토큰을 넣으면 같은 기록을 이어서 쓸 수 있습니다.</li>
+    </ol>
+    <label class="syncauto"><input type="checkbox" id="syncAuto" checked> 수정 시 자동 동기화</label>
+    <div class="syncbtns">
+      <button type="button" class="btn primary" data-sync="connect">연결 및 지금 동기화</button>
+      <button type="button" class="btn primary" data-sync="now" hidden>지금 동기화</button>
+      <button type="button" class="btn danger-outline" data-sync="disconnect" hidden>연결 해제</button>
+    </div>
+    <p class="syncprivacy">토큰은 이 기기의 브라우저에만 저장되며, GitHub에 올린 index.html에는 포함되지 않습니다.</p>
+  </div>
 </div>
 <script>
 var HWPX_ORDER = ["mimetype", "version.xml", "Contents/header.xml", "Contents/section0.xml", "Preview/PrvText.txt", "Scripts/headerScripts.js", "Scripts/sourceScripts.js", "settings.xml", "META-INF/container.rdf", "Contents/content.hpf", "META-INF/container.xml", "META-INF/manifest.xml"];
@@ -1347,7 +1418,7 @@ if (typeof globalThis !== 'undefined') {
   var $$ = function (s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); };
   function esc(s) { return String(s === undefined || s === null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 
-  var state = { clients: [], currentId: null, search: '' };
+  var state = { clients: [], currentId: null, search: '', deletedIds: {} };
   var storageOK = true;
 
   function loadState() {
@@ -1358,6 +1429,9 @@ if (typeof globalThis !== 'undefined') {
         if (obj && Array.isArray(obj.clients)) {
           state.clients = obj.clients.map(normalizeRecord);
           state.currentId = obj.currentId;
+          if (obj.deletedIds && typeof obj.deletedIds === 'object') {
+            Object.keys(obj.deletedIds).forEach(function (id) { var t = Number(obj.deletedIds[id]); if (t > 0) state.deletedIds[id] = t; });
+          }
         }
       }
     } catch (e) { storageOK = false; }
@@ -1405,12 +1479,13 @@ if (typeof globalThis !== 'undefined') {
   var saveTimer = null;
   function saveNow() {
     try {
-      localStorage.setItem(APP_KEY, JSON.stringify({ version: 1, currentId: state.currentId, clients: state.clients }));
+      localStorage.setItem(APP_KEY, JSON.stringify({ version: 1, currentId: state.currentId, clients: state.clients, deletedIds: state.deletedIds || {} }));
       setStatus('자동 저장됨 ' + new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }), false, 'saved');
     } catch (e) {
       storageOK = false;
       setStatus('저장 실패', true);
     }
+    if (!syncApplying) noteLocalChange();
   }
   function scheduleSave() {
     var c = current(); if (c) c.updatedAt = Date.now();
@@ -1881,7 +1956,7 @@ if (typeof globalThis !== 'undefined') {
   }
   function exportBackup() {
     saveNow();
-    var data = { app: 'ptChartAuto', version: 1, exportedAt: new Date().toISOString(), currentId: state.currentId, clients: state.clients };
+    var data = { app: 'ptChartAuto', version: 1, exportedAt: new Date().toISOString(), currentId: state.currentId, clients: state.clients, deletedIds: state.deletedIds || {} };
     var blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     downloadBlob(blob, '물리치료평가표_전체백업_' + todayStr() + '.json');
     toast('전체 백업 파일을 저장했습니다 (' + state.clients.length + '명)');
@@ -1895,6 +1970,7 @@ if (typeof globalThis !== 'undefined') {
         var arr = Array.isArray(obj) ? obj : obj.clients;
         if (!Array.isArray(arr)) throw new Error('이용인 목록이 없는 파일입니다.');
         incoming = arr.map(normalizeRecord);
+        var incomingDeleted = (!Array.isArray(obj) && obj.deletedIds && typeof obj.deletedIds === 'object') ? obj.deletedIds : {};
       } catch (e) {
         toast('백업 파일을 읽을 수 없습니다. ' + (e && e.message ? e.message : e), 'bad');
         return;
@@ -1917,7 +1993,13 @@ if (typeof globalThis !== 'undefined') {
         return mode;
       }).then(function (mode) {
         if (!mode) return;
-        if (mode === 'replace') state.clients = incoming;
+        Object.keys(incomingDeleted).forEach(function (id) { var t = Number(incomingDeleted[id]); if (t > 0 && (!(id in state.deletedIds) || t > state.deletedIds[id])) state.deletedIds[id] = t; });
+        incoming.forEach(function (c) { if (state.deletedIds[c.id] && state.deletedIds[c.id] <= (Number(c.updatedAt) || 0)) delete state.deletedIds[c.id]; else if (state.deletedIds[c.id] && !c.updatedAt) delete state.deletedIds[c.id]; });
+        if (mode === 'replace') {
+          var keep = {}; incoming.forEach(function (c) { keep[c.id] = 1; });
+          state.clients.forEach(function (c) { if (!keep[c.id]) state.deletedIds[c.id] = Date.now(); });
+          state.clients = incoming;
+        }
         else {
           incoming.forEach(function (c) {
             var idx = state.clients.findIndex(function (x) { return x.id === c.id; });
@@ -2177,6 +2259,7 @@ if (typeof globalThis !== 'undefined') {
         confirmModal('이용인 삭제', '"' + (d.name || '(이름 없음)') + '" 이용인의 평가 기록을 삭제할까요? 삭제하면 되돌릴 수 없습니다.', '삭제', true).then(function (ok) {
           if (!ok) return;
           state.clients = state.clients.filter(function (c) { return c.id !== d.id; });
+          state.deletedIds[d.id] = Date.now();
           if (!state.clients.length) state.clients.push(freshRecord());
           if (!current()) state.currentId = state.clients[0].id;
           saveNow(); renderList(); renderForm();
@@ -2222,13 +2305,362 @@ if (typeof globalThis !== 'undefined') {
     window.addEventListener('pagehide', function () { clearTimeout(saveTimer); saveNow(); });
   }
 
+
+  /* ---------- GitHub 비공개 Gist 자동 동기화 ---------- */
+  var SYNC_KEY = 'ptChartAuto.ghSync.v1';
+  var SYNC_FILE = 'pt-chart-sync.json';
+  var SYNC_DESC = 'PT 평가표 자동 동기화 (비공개)';
+  var gh = { token: '', gistId: '', lastSyncAt: 0, autoSync: true };
+  var syncState = 'off';      // off | ok | syncing | error | offline
+  var syncMsg = '';
+  var syncInFlight = false;
+  var syncQueued = false;
+  var syncTimer = null;
+  var syncApplying = false;
+  var localDirty = false;     // 마지막 동기화 이후 이 기기에서 바뀐 내용이 있는지
+
+  function loadSyncConfig() {
+    try {
+      var o = JSON.parse(localStorage.getItem(SYNC_KEY) || 'null');
+      if (o && typeof o === 'object') {
+        gh.token = String(o.token || '');
+        gh.gistId = String(o.gistId || '');
+        gh.lastSyncAt = Number(o.lastSyncAt) || 0;
+        gh.autoSync = o.autoSync !== false;
+      }
+    } catch (e) { /* ignore */ }
+  }
+  function saveSyncConfig() {
+    try { localStorage.setItem(SYNC_KEY, JSON.stringify({ token: gh.token, gistId: gh.gistId, lastSyncAt: gh.lastSyncAt, autoSync: gh.autoSync })); } catch (e) { /* ignore */ }
+  }
+  function fmtTime(t) {
+    if (!t) return '';
+    var d = new Date(t), p = function (n) { return String(n).padStart(2, '0'); };
+    return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+  }
+  function setSyncState(st, msg) {
+    syncState = st; syncMsg = msg || '';
+    var connected = !!gh.token;
+    var dotState = !connected ? 'off' : st;
+    var btn = $('#syncBtn');
+    if (btn) {
+      btn.setAttribute('data-state', dotState);
+      var label = !connected ? '미연결' : (msg || '동기화');
+      btn.title = '동기화 · ' + label;
+      btn.setAttribute('aria-label', '동기화 · ' + label);
+    }
+    var banner = $('#syncBanner');
+    if (banner) {
+      banner.setAttribute('data-state', dotState);
+      var txt;
+      if (!connected) txt = '미연결';
+      else if (st === 'syncing') txt = '연결됨 · 동기화 중…';
+      else if (st === 'ok') txt = '연결됨 · 마지막 동기화 ' + (fmtTime(gh.lastSyncAt) || '-');
+      else txt = '연결됨 · ' + (msg || '오류');
+      $('#syncBannerText').textContent = txt;
+    }
+    var conn = !!gh.token;
+    var bc = $('[data-sync=connect]'), bn = $('[data-sync=now]'), bd = $('[data-sync=disconnect]');
+    if (bc) bc.hidden = conn;
+    if (bn) bn.hidden = !conn;
+    if (bd) bd.hidden = !conn;
+    var sv = $('#syncSaved'); if (sv) sv.hidden = !conn;
+  }
+  function openSyncModal() {
+    var m = $('#syncModal');
+    $('#syncToken').value = '';
+    $('#syncAuto').checked = gh.autoSync;
+    setSyncState(syncState, syncMsg);
+    m.classList.add('show'); m.setAttribute('aria-hidden', 'false');
+  }
+  function closeSyncModal() { var m = $('#syncModal'); m.classList.remove('show'); m.setAttribute('aria-hidden', 'true'); }
+
+  function ghFetch(url, opts) {
+    opts = opts || {};
+    var headers = { 'Authorization': 'Bearer ' + gh.token, 'Accept': 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' };
+    if (opts.body) headers['Content-Type'] = 'application/json';
+    return fetch(url, { method: opts.method || 'GET', headers: headers, body: opts.body ? JSON.stringify(opts.body) : undefined, cache: 'no-store' }).then(function (res) {
+      if (!res.ok) { var err = new Error('HTTP ' + res.status); err.status = res.status; throw err; }
+      if (res.status === 204) return null;
+      return res.json();
+    }, function () { var err = new Error('network'); err.network = true; throw err; });
+  }
+  function syncErrorInfo(e) {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return { st: 'offline', msg: '오프라인 · 연결되면 다시 동기화합니다' };
+    if (e && e.network) return { st: 'offline', msg: '오프라인 또는 네트워크 오류 · 나중에 다시 시도합니다' };
+    if (e && (e.status === 401)) return { st: 'error', msg: '토큰 확인 필요 (인증 실패)' };
+    if (e && e.status === 403) return { st: 'error', msg: '토큰 확인 필요 (gist 권한 없음 또는 요청 제한)' };
+    if (e && e.status === 404) return { st: 'error', msg: '동기화 파일을 찾을 수 없음 · 다시 연결해 주세요' };
+    return { st: 'error', msg: '동기화 오류' + (e && e.status ? ' (' + e.status + ')' : '') };
+  }
+
+  function syncPayload() {
+    return { version: 1, updatedAt: Date.now(), clients: state.clients, deletedIds: state.deletedIds || {} };
+  }
+  function readGistFile(gist) {
+    var f = gist && gist.files && gist.files[SYNC_FILE];
+    if (!f) return Promise.resolve(null);
+    if (f.truncated && f.raw_url) {
+      return fetch(f.raw_url, { headers: { 'Authorization': 'Bearer ' + gh.token }, cache: 'no-store' }).then(function (res) {
+        if (!res.ok) { var err = new Error('HTTP ' + res.status); err.status = res.status; throw err; }
+        return res.text();
+      }, function () { var err = new Error('network'); err.network = true; throw err; }).then(parsePayload);
+    }
+    return Promise.resolve(parsePayload(f.content || ''));
+  }
+  function parsePayload(txt) {
+    try { var o = JSON.parse(txt); return (o && typeof o === 'object') ? o : null; } catch (e) { return null; }
+  }
+  function ts(x) { var n = Number(x); return isFinite(n) && n > 0 ? n : 0; }
+  function isBlankClient(c) {
+    if (!c) return true;
+    var s = ['name', 'birth', 'disability', 'problem', 'plan', 'gmfcs', 'fac'];
+    for (var i = 0; i < s.length; i++) if (String(c[s[i]] || '').trim()) return false;
+    var rom = c.rom || {}; if (rom.ueR || rom.ueL || rom.leR || rom.leL) return false;
+    var mmt = c.mmt || {}; if (mmt.ueR || mmt.ueL || mmt.leR || mmt.leL) return false;
+    if (c.fbg && (c.fbg.grade || c.fbg.desc)) return false;
+    if (c.amb && (c.amb.aid || c.amb.detail)) return false;
+    if (c.vasHasPain) return false;
+    if ((c.vas || []).some(function (v) { return (v && String(v.item || '').trim()) || (v && v.score !== null && v.score !== undefined && v.score !== ''); })) return false;
+    if (c.kmbi && (c.kmbi.sel || []).some(function (x) { return x !== null && x !== undefined; })) return false;
+    var mas = c.mas || {};
+    var anyMas = ['ue', 'le'].some(function (g) { return (mas[g] || []).some(function (m) { return m && (m.r || m.l || m.c); }); });
+    if (anyMas) return false;
+    if (c.sections && SECTION_KEYS.some(function (k) { return c.sections[k] === false; })) return false;
+    return true;
+  }
+  /* 양쪽 상태를 이용인 단위로 합침. 반환: { clients, deletedIds, changed(로컬이 바뀌었는지), needPush(원격에 올릴 것이 있는지) } */
+  function mergeStates(remote) {
+    var rClients = remote && Array.isArray(remote.clients) ? remote.clients : [];
+    var rDeleted = remote && remote.deletedIds && typeof remote.deletedIds === 'object' ? remote.deletedIds : {};
+    var deleted = {};
+    [state.deletedIds || {}, rDeleted].forEach(function (m) {
+      Object.keys(m).forEach(function (id) { var t = ts(m[id]); if (t && (!(id in deleted) || t > deleted[id])) deleted[id] = t; });
+    });
+    var localIds = {};
+    state.clients.forEach(function (c) { localIds[c.id] = c; });
+    var map = {}, order = [];
+    function consider(raw) {
+      if (!raw || !raw.id) return;
+      var c = normalizeRecord(JSON.parse(JSON.stringify(raw)));
+      c.evaluator = DEFAULT_EVALUATOR; c.footer = DEFAULT_FOOTER;
+      var d = deleted[c.id];
+      if (d && d > ts(c.updatedAt)) return;
+      if (!(c.id in map)) { map[c.id] = c; order.push(c.id); }
+      else if (ts(c.updatedAt) > ts(map[c.id].updatedAt)) map[c.id] = c;
+    }
+    state.clients.forEach(consider);
+    rClients.forEach(consider);
+    var clients = order.map(function (id) { return map[id]; });
+    // 새 기기에서 자동으로 만들어진 빈 이용인 1명은, 다른 기록이 있으면 정리
+    if (clients.length > 1) {
+      var nonBlank = clients.filter(function (c) { return !isBlankClient(c); });
+      if (nonBlank.length) {
+        clients = clients.filter(function (c) { return !(isBlankClient(c) && localIds[c.id] && state.clients.length === 1 && !state.deletedIds[c.id] && rClients.length); });
+      }
+    }
+    var strip = function (arr) { return JSON.stringify(arr.map(function (c) { var o = Object.assign({}, c); return o; })); };
+    var changed = strip(clients) !== strip(state.clients) || JSON.stringify(deleted) !== JSON.stringify(state.deletedIds || {});
+    var remoteMap = {};
+    rClients.forEach(function (c) { if (c && c.id) remoteMap[c.id] = c; });
+    var needPush = !remote;
+    if (remote) {
+      var aliveRemote = Object.keys(remoteMap).filter(function (id) { return !(deleted[id] && deleted[id] > ts(remoteMap[id].updatedAt)); });
+      if (aliveRemote.length !== clients.length) needPush = true;
+      clients.forEach(function (c) {
+        var rc = remoteMap[c.id];
+        if (!rc || ts(c.updatedAt) > ts(rc.updatedAt)) needPush = true;
+      });
+      Object.keys(deleted).forEach(function (id) { if (ts(rDeleted[id]) !== deleted[id]) needPush = true; });
+    }
+    return { clients: clients, deletedIds: deleted, changed: changed, needPush: needPush };
+  }
+  function applyMerged(m) {
+    if (!m.changed) return;
+    var keepId = state.currentId;
+    var beforeCur = JSON.stringify(current() || null);
+    var active = document.activeElement;
+    var editing = active && $('#form') && $('#form').contains(active);
+    syncApplying = true;
+    try {
+      state.clients = m.clients;
+      state.deletedIds = m.deletedIds;
+      if (!state.clients.length) { var fr = freshRecord(); state.clients.push(fr); }
+      if (!current()) state.currentId = state.clients[0].id;
+      saveNow();
+    } finally { syncApplying = false; }
+    var afterCur = JSON.stringify(current() || null);
+    renderList();
+    if (keepId !== state.currentId || beforeCur !== afterCur) {
+      if (editing && keepId === state.currentId) {
+        // 입력 중인 칸은 건드리지 않고, 다음 입력 때 자연스럽게 반영되도록 목록만 갱신
+        renderListSoftSafe();
+      } else {
+        renderForm();
+      }
+    }
+    updateLiveSafe();
+  }
+  function renderListSoftSafe() { try { renderListSoft(); } catch (e) { /* ignore */ } }
+  function updateLiveSafe() { try { updateLive(); } catch (e) { /* ignore */ } }
+
+  function discoverGist() {
+    var found = null, page = 1;
+    function next() {
+      return ghFetch('https://api.github.com/gists?per_page=100&page=' + page).then(function (list) {
+        if (!Array.isArray(list)) return null;
+        for (var i = 0; i < list.length; i++) {
+          if (list[i] && list[i].files && list[i].files[SYNC_FILE]) { found = list[i]; break; }
+        }
+        if (!found && list.length === 100 && page < 10) { page++; return next(); }
+        return found;
+      });
+    }
+    return next();
+  }
+  function createGist() {
+    return ghFetch('https://api.github.com/gists', { method: 'POST', body: { description: SYNC_DESC, public: false, files: (function () { var f = {}; f[SYNC_FILE] = { content: JSON.stringify(syncPayload()) }; return f; })() } }).then(function (g) {
+      gh.gistId = g.id; saveSyncConfig();
+      return g;
+    });
+  }
+  function pushGist() {
+    var f = {}; f[SYNC_FILE] = { content: JSON.stringify(syncPayload()) };
+    return ghFetch('https://api.github.com/gists/' + encodeURIComponent(gh.gistId), { method: 'PATCH', body: { description: SYNC_DESC, files: f } });
+  }
+  function fetchGistOrRediscover() {
+    if (!gh.gistId) {
+      return discoverGist().then(function (g) {
+        if (!g) return null;
+        gh.gistId = g.id; saveSyncConfig();
+        return ghFetch('https://api.github.com/gists/' + encodeURIComponent(gh.gistId));
+      });
+    }
+    return ghFetch('https://api.github.com/gists/' + encodeURIComponent(gh.gistId)).then(null, function (e) {
+      if (e && e.status === 404) {
+        gh.gistId = ''; saveSyncConfig();
+        return discoverGist().then(function (g) {
+          if (!g) return null;
+          gh.gistId = g.id; saveSyncConfig();
+          return ghFetch('https://api.github.com/gists/' + encodeURIComponent(gh.gistId));
+        });
+      }
+      throw e;
+    });
+  }
+
+  /* manual=true: 사용자가 직접 누름 (autoSync 꺼져 있어도 실행) */
+  function runSync(manual) {
+    if (!gh.token) return Promise.resolve(false);
+    if (syncInFlight) { syncQueued = true; return Promise.resolve(false); }
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      setSyncState('offline', '오프라인 · 연결되면 다시 동기화합니다');
+      return Promise.resolve(false);
+    }
+    syncInFlight = true;
+    clearTimeout(syncTimer); syncTimer = null;
+    setSyncState('syncing', '동기화 중…');
+    clearTimeout(saveTimer); saveNow();
+    var dirtyAtStart = localDirty;
+    return fetchGistOrRediscover().then(function (gist) {
+      if (!gist) {
+        localDirty = false;
+        return createGist();
+      }
+      return readGistFile(gist).then(function (remote) {
+        var m = mergeStates(remote || { clients: [], deletedIds: {} });
+        applyMerged(m);
+        localDirty = false;
+        if (m.needPush || !remote) return pushGist();
+        return null;
+      });
+    }).then(function () {
+      gh.lastSyncAt = Date.now(); saveSyncConfig();
+      setSyncState('ok', '동기화됨');
+      if (manual) toast('동기화했습니다');
+      return true;
+    }, function (e) {
+      if (dirtyAtStart) localDirty = true;
+      var info = syncErrorInfo(e);
+      setSyncState(info.st, info.msg);
+      if (manual) toast(info.msg, 'bad');
+      return false;
+    }).then(function (ok) {
+      syncInFlight = false;
+      if (syncQueued) {
+        syncQueued = false;
+        setTimeout(function () { runSync(false); }, 300);
+      }
+      return ok;
+    });
+  }
+  function scheduleSync() {
+    if (!gh.token || !gh.autoSync) return;
+    localDirty = true;
+    clearTimeout(syncTimer);
+    syncTimer = setTimeout(function () { syncTimer = null; runSync(false); }, 2500);
+  }
+  function noteLocalChange() { scheduleSync(); }
+
+  function connectSync() {
+    var typed = String($('#syncToken').value || '').trim();
+    if (typed) { if (typed !== gh.token) gh.gistId = ''; gh.token = typed; }
+    if (!gh.token) { toast('GitHub 토큰을 입력해 주세요.', 'bad'); return; }
+    gh.autoSync = $('#syncAuto').checked;
+    saveSyncConfig();
+    $('#syncToken').value = '';
+    runSync(true);
+  }
+  function disconnectSync() {
+    confirmModal('연결 해제', '이 기기에서 GitHub 동기화 연결을 해제할까요? 이 기기의 기록과 GitHub의 비공개 Gist는 삭제되지 않습니다.', '연결 해제', true).then(function (ok) {
+      if (!ok) return;
+      clearTimeout(syncTimer); syncTimer = null;
+      gh.token = ''; gh.gistId = ''; gh.lastSyncAt = 0;
+      saveSyncConfig();
+      setSyncState('off', '');
+      toast('이 기기에서 동기화 연결을 해제했습니다');
+    });
+  }
+  function bindSync() {
+    var btn = $('#syncBtn');
+    if (btn) btn.addEventListener('click', openSyncModal);
+    var m = $('#syncModal');
+    if (!m) return;
+    m.addEventListener('click', function (e) {
+      if (e.target === m) { closeSyncModal(); return; }
+      var b = e.target.closest('[data-sync]');
+      if (!b) return;
+      var a = b.dataset.sync;
+      if (a === 'close') closeSyncModal();
+      else if (a === 'connect') connectSync();
+      else if (a === 'now') runSync(true);
+      else if (a === 'disconnect') disconnectSync();
+    });
+    $('#syncAuto').addEventListener('change', function () {
+      gh.autoSync = this.checked; saveSyncConfig();
+      if (gh.autoSync && gh.token) scheduleSync();
+    });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && m.classList.contains('show')) closeSyncModal(); });
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState !== 'visible' || !gh.token || !gh.autoSync) return;
+      if (syncTimer) { runSync(false); return; }
+      if (Date.now() - (gh.lastSyncAt || 0) >= 15000) runSync(false);
+    });
+    window.addEventListener('online', function () { if (gh.token && gh.autoSync) runSync(false); });
+    window.addEventListener('offline', function () { if (gh.token) setSyncState('offline', '오프라인 · 연결되면 다시 동기화합니다'); });
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
     loadState();
+    loadSyncConfig();
+    bindSync();
+    setSyncState(gh.token ? 'ok' : 'off', '');
     bind();
     renderList();
     renderForm();
     updateActiveNav();
     setStatus(storageOK ? '자동 저장 켜짐' : '자동 저장 불가 · 백업 필요', !storageOK);
+    if (gh.token && gh.autoSync) runSync(false);
   });
 })();
 
