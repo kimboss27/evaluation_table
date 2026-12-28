@@ -465,7 +465,7 @@ var HWPX_ASSETS = {"mimetype": "YXBwbGljYXRpb24vaHdwK3ppcA==", "version.xml": "P
 /* ===================== 기본 데이터 / 상수 ===================== */
 var APP_KEY = 'ptChartAuto.v1';
 var DEFAULT_EVALUATOR = '물리치료사 유그린';
-var DEFAULT_FOOTER = '';
+var DEFAULT_FOOTER = '안산시장애인주간보호시설';
 
 var ROM_OPTS = ['Full-ROM', '경도의 ROM 제한', '중도의 ROM 제한'];
 var MAS_OPTS = ['0', '1', '1+', '2', '3', '4'];
@@ -747,7 +747,8 @@ HwpxDoc.prototype.setCellLines = function (tableId, col, row, lines, opts) {
     var p = setParagraphText(src, txt, opts.charPr);
     if (opts.bold && txt) p = setParagraphCharPr(p, opts.boldCharPr || '17');
     // 빈 문단에 글머리표(23: '-')/번호(25, 26: '1.') 스타일이 남아 있으면 빈 기호만 찍히므로 일반 문단(24)으로 바꿈
-    if (!txt.trim()) p = p.replace(/^(<hp:p\b[^>]*\sparaPrIDRef=")(23|25|26)(")/, '$1' + '24' + '$3');
+    if (opts.paraPr) p = p.replace(/^(<hp:p\b[^>]*\sparaPrIDRef=")[^"]+(")/, '$1' + opts.paraPr + '$2');
+    else if (!txt.trim()) p = p.replace(/^(<hp:p\b[^>]*\sparaPrIDRef=")(23|25|26)(")/, '$1' + '24' + '$3');
     newParas.push(p);
   }
   this.queue(paras[0].start, paras[paras.length - 1].end, newParas.join(''));
@@ -840,7 +841,7 @@ function buildSectionXml(sectionXml, rec, hlMap) {
   }
   // 머리글
   d.setCellLines(T.OUTER, 2, 2, [headerNameLine(rec), rec.disability]);
-  d.setCellLines(T.OUTER, 5, 2, [rec.evalDate, rec.evaluator]);
+  d.setCellLines(T.OUTER, 5, 2, [rec.evalDate, DEFAULT_EVALUATOR]);
   // ROM
   d.setCellText(T.ROM, 1, 1, rec.rom.ueR); d.setCellText(T.ROM, 2, 1, rec.rom.ueL);
   d.setCellText(T.ROM, 1, 2, rec.rom.leR); d.setCellText(T.ROM, 2, 2, rec.rom.leL);
@@ -892,10 +893,9 @@ function buildSectionXml(sectionXml, rec, hlMap) {
     var fr = Number(rec.fac);
     for (var cc = 0; cc < 3; cc++) hl(T.FAC, cc, fr);
   }
-  // Problem list & Plan
-  // Problem list/Plan 문단은 번호(1. 2. ...) 스타일이라, 사용자가 직접 적은 앞머리 번호/기호는 제거해 '1. 1.' 중복을 막음
-  d.setCellLines(T.PROBLEM, 0, 1, stripListMarkers(splitLines(rec.problem)));
-  d.setCellLines(T.PLAN, 0, 1, stripListMarkers(splitLines(rec.plan)));
+  // Problem list & Plan: 자동 번호(25,26) 대신 일반 문단(24)으로 전환해 사용자가 입력한 형태 그대로 출력
+  d.setCellLines(T.PROBLEM, 0, 1, splitLines(rec.problem), { paraPr: '24' });
+  d.setCellLines(T.PLAN, 0, 1, splitLines(rec.plan), { paraPr: '24' });
   var out = d.apply();
   // 바닥글 (기관명)
   if (rec.footer !== undefined) {
@@ -903,7 +903,7 @@ function buildSectionXml(sectionXml, rec, hlMap) {
     if (fi >= 0) {
       var fe = out.indexOf('</hp:footer>', fi);
       var seg = out.slice(fi, fe);
-      var nseg = seg.replace(/<hp:t>[\s\S]*?<\/hp:t>/, '<hp:t>' + xmlEsc(rec.footer) + '</hp:t>');
+      var nseg = seg.replace(/<hp:t>[\s\S]*?<\/hp:t>/, '<hp:t>' + xmlEsc(DEFAULT_FOOTER) + '</hp:t>');
       out = out.slice(0, fi) + nseg + out.slice(fe);
     }
   }
@@ -1017,7 +1017,7 @@ function buildPreviewText(rec) {
   lines.push('<Physical Therapy Chart>');
   lines.push('이름: ' + headerNameLine(rec));
   lines.push('장애유형: ' + rec.disability);
-  lines.push('평가일: ' + rec.evalDate + '  평가자: ' + rec.evaluator);
+  lines.push('평가일: ' + rec.evalDate + '  평가자: ' + DEFAULT_EVALUATOR);
   lines.push('ROM U/E R:' + rec.rom.ueR + ' L:' + rec.rom.ueL + ' / L/E R:' + rec.rom.leR + ' L:' + rec.rom.leL);
   lines.push('GMFCS: ' + rec.gmfcs + '  기능적균형등급: ' + rec.fbg.grade);
   lines.push(rec.fbg.desc || '');
@@ -1079,6 +1079,7 @@ if (typeof globalThis !== 'undefined') {
       }
     } catch (e) { storageOK = false; }
     loadDefaults();
+    state.clients.forEach(function (c) { c.evaluator = DEFAULT_EVALUATOR; c.footer = DEFAULT_FOOTER; });
     if (!state.clients.length) { var r = freshRecord(); state.clients.push(r); state.currentId = r.id; }
     if (!current()) state.currentId = state.clients[0].id;
   }
@@ -1090,15 +1091,15 @@ if (typeof globalThis !== 'undefined') {
       var raw = localStorage.getItem(DEFAULTS_KEY);
       if (raw) {
         var o = JSON.parse(raw);
-        deviceDefaults.evaluator = (o && o.evaluator !== undefined) ? String(o.evaluator) : DEFAULT_EVALUATOR;
+        deviceDefaults.evaluator = String((o && o.evaluator) || '').trim() || DEFAULT_EVALUATOR;
         deviceDefaults.footer = String((o && o.footer) || '');
       }
     } catch (e) { /* ignore */ }
   }
   function freshRecord() {
     var r = newRecord();
-    r.evaluator = deviceDefaults.evaluator || '';
-    r.footer = deviceDefaults.footer || '';
+    r.evaluator = DEFAULT_EVALUATOR;
+    r.footer = DEFAULT_FOOTER;
     return r;
   }
   function defaultsHintText() {
@@ -1111,7 +1112,7 @@ if (typeof globalThis !== 'undefined') {
     deviceDefaults.footer = String(c.footer || '').trim();
     try {
       localStorage.setItem(DEFAULTS_KEY, JSON.stringify(deviceDefaults));
-      toast('기본값을 저장했어요. 새 이용인부터 자동으로 입력됩니다.');
+      toast('기관명 기본값을 저장했어요. 새 이용인부터 자동으로 입력됩니다.');
     } catch (e) {
       toast('기본값을 저장하지 못했어요 (브라우저 저장소 사용 불가)', 'bad');
     }
@@ -1222,8 +1223,8 @@ if (typeof globalThis !== 'undefined') {
     h += '<label class="fld"><span>나이 <small>생년월일·평가일로 자동 계산, 수정 가능</small></span><div class="row"><input type="text" data-path="age" value="' + esc(r.age) + '" inputmode="numeric" placeholder="예: 25"><span class="unit">세</span><button type="button" class="btn small" data-act="recalcAge">다시 계산</button></div></label>';
     h += '<label class="fld"><span>장애유형</span>' + inp('disability', r.disability, 'placeholder="예: 뇌병변 장애" autocomplete="off"') + '</label>';
     h += '<label class="fld"><span>평가일</span><input type="date" data-path="evalDate" value="' + esc(r.evalDate) + '"></label>';
-    h += '<label class="fld"><span>평가자</span>' + inp('evaluator', r.evaluator, 'placeholder="예: 물리치료사 OOO" autocomplete="off"') + '</label>';
-    h += '<label class="fld full"><span>하단 기관명 <small>(바닥글)</small></span>' + inp('footer', r.footer, 'placeholder="예: 기관명 입력" autocomplete="off"') + '</label>';
+    h += '<label class="fld"><span>평가자</span><input type="text" value="' + esc(DEFAULT_EVALUATOR) + '" readonly tabindex="-1" style="background:var(--bg);color:var(--ink2);font-weight:600;cursor:default"></label>';
+    h += '<label class="fld full"><span>하단 기관명 <small>(바닥글)</small></span><input type="text" value="' + esc(DEFAULT_FOOTER) + '" readonly tabindex="-1" style="background:var(--bg);color:var(--ink2);font-weight:600;cursor:default"></label>';
     h += '</div></section>';
 
     // ROM
