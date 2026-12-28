@@ -610,6 +610,46 @@ input[type=date]::-webkit-calendar-picker-indicator{margin-left:auto}
   .pt.pp tr{break-inside:auto;page-break-inside:auto}
   .pfooter{color:#64748b;font-size:7.6pt;margin-top:6px;padding-top:3px;border-top:0.6pt solid #cbd5e1;letter-spacing:.3px}
 }
+
+/* 평가 항목 선택 */
+[hidden]{display:none!important}
+.secpick{padding-top:12px;padding-bottom:12px}
+.secpickhead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.secpicktitle{display:flex;align-items:baseline;gap:8px;min-width:0;flex-wrap:wrap}
+.secpicktitle b{color:var(--navy);font-size:15px}
+.secpickcount{font-size:12.5px;font-weight:700;color:var(--teal-700);background:var(--teal-soft);border:1px solid var(--teal-line);border-radius:999px;padding:2px 9px;white-space:nowrap}
+.secchips{display:flex;flex-wrap:wrap;gap:7px}
+.secchip{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:6px 13px 6px 9px;border-radius:999px;border:1.5px solid #cbd5e1;background:#fff;color:#64748b;font-weight:700;font-size:13.5px}
+.secchip .secmark{width:18px;height:18px;border-radius:50%;border:1.5px solid #cbd5e1;display:inline-flex;align-items:center;justify-content:center;font-size:11px;color:transparent;flex:none}
+.secchip.on{background:var(--teal-soft);border-color:var(--teal);color:var(--teal-700)}
+.secchip.on .secmark{background:var(--teal);border-color:var(--teal);color:#fff}
+.secpickhint{margin:9px 0 0;font-size:12.5px;color:var(--muted);word-break:keep-all}
+@media (max-width: 768px){ .secchip{min-height:42px;font-size:13.5px} }
+@media print{ .secpick{display:none!important} }
+
+/* 인쇄/PDF: 항목 사이 간격(기본) + ▶ 대분류 앞 간격(더 넓게) + 바닥글 고정 */
+@media print{
+  @page{size:A4 portrait;margin:9mm 10mm 16mm 10mm;
+    @bottom-center{content:var(--printFooter,"");font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif;font-size:8pt;color:#8a94a6;letter-spacing:.3px;vertical-align:middle;padding-bottom:2mm}
+  }
+  .pcols{gap:22px}
+  /* 기본 간격: 세부 항목/표 사이 약 11px */
+  .psub{margin:11px 0 4px}
+  .psec + .psub{margin-top:7px}
+  .pt{margin-bottom:0}
+  .pt.mas + .pt.mas{margin-top:6px}
+  .pt.pp + .pt.pp{margin-top:8px}
+  /* ▶ 대분류 앞은 확실히 더 넓게 */
+  .psec{margin:26px 0 7px}
+  .pcol > .psec:first-child{margin-top:8px}
+  /* 바닥글: 모든 페이지 맨 아래 고정, 본문과 겹치지 않도록 아래 여백 확보 */
+  .sheet{display:block;min-height:0}
+  /* 화면 흐름 속 바닥글은 숨기고, 모든 페이지 아래 여백(@page 바닥글 영역)에 표시 */
+  .pfooter{display:none!important}
+  /* 기능적 보행지수: PDF에서는 색 표시 없이 다른 표처럼 일반 표시 (HWPX 강조는 그대로) */
+  .pt.fac td,.pt.fac tr.hl td{background:#fff!important;font-weight:normal}
+  .pt.fac td:first-child{background:#f8fafc!important;font-weight:bold}
+}
 </style>
 </head>
 <body>
@@ -753,13 +793,19 @@ function newRecord() {
     kmbi: { sel: [null, null, null, null, null, null, null, null, null, null], mode: 'walk' },
     fac: '',
     problem: '', plan: '',
+    sections: defaultSections(),
     updatedAt: Date.now()
   };
 }
+var SECTION_KEYS = ['rom', 'mas', 'mmt', 'gmfcs', 'vas', 'amb', 'fbg', 'kmbi', 'fac', 'plan'];
+function defaultSections() { var o = {}; SECTION_KEYS.forEach(function (k) { o[k] = true; }); return o; }
+function sectionOn(rec, k) { return !(rec && rec.sections && rec.sections[k] === false); }
 function normalizeRecord(r) {
   var base = newRecord();
   r = r || {};
   var out = Object.assign(base, r);
+  out.sections = defaultSections();
+  if (r.sections && typeof r.sections === 'object') SECTION_KEYS.forEach(function (k) { if (r.sections[k] === false) out.sections[k] = false; });
   out.rom = Object.assign(base.rom, r.rom || {});
   out.mmt = Object.assign(base.mmt, r.mmt || {});
   out.fbg = Object.assign({ grade: '', desc: '' }, r.fbg || {});
@@ -1066,27 +1112,37 @@ function buildSectionXml(sectionXml, rec, hlMap) {
   // 머리글
   d.setCellLines(T.OUTER, 2, 2, [headerNameLine(rec), rec.disability]);
   d.setCellLines(T.OUTER, 5, 2, [rec.evalDate, DEFAULT_EVALUATOR]);
+  var SEC = rec.sections || {};
+  function secOff(k) { return SEC[k] === false; }
   // ROM
-  d.setCellText(T.ROM, 1, 1, rec.rom.ueR); d.setCellText(T.ROM, 2, 1, rec.rom.ueL);
-  d.setCellText(T.ROM, 1, 2, rec.rom.leR); d.setCellText(T.ROM, 2, 2, rec.rom.leL);
+  if (!secOff('rom')) {
+    d.setCellText(T.ROM, 1, 1, rec.rom.ueR); d.setCellText(T.ROM, 2, 1, rec.rom.ueL);
+    d.setCellText(T.ROM, 1, 2, rec.rom.leR); d.setCellText(T.ROM, 2, 2, rec.rom.leL);
+  }
   // MAS
-  rec.mas.ue.forEach(function (m, i) { d.setCellText(T.MAS_UE, 2, i + 1, m.r); d.setCellText(T.MAS_UE, 3, i + 1, m.l); d.setCellText(T.MAS_UE, 4, i + 1, m.c); });
-  rec.mas.le.forEach(function (m, i) { d.setCellText(T.MAS_LE, 2, i + 1, m.r); d.setCellText(T.MAS_LE, 3, i + 1, m.l); d.setCellText(T.MAS_LE, 4, i + 1, m.c); });
+  if (!secOff('mas')) {
+    rec.mas.ue.forEach(function (m, i) { d.setCellText(T.MAS_UE, 2, i + 1, m.r); d.setCellText(T.MAS_UE, 3, i + 1, m.l); d.setCellText(T.MAS_UE, 4, i + 1, m.c); });
+    rec.mas.le.forEach(function (m, i) { d.setCellText(T.MAS_LE, 2, i + 1, m.r); d.setCellText(T.MAS_LE, 3, i + 1, m.l); d.setCellText(T.MAS_LE, 4, i + 1, m.c); });
+  }
   // MMT
-  d.setCellText(T.MMT, 1, 1, rec.mmt.ueR); d.setCellText(T.MMT, 2, 1, rec.mmt.ueL);
-  d.setCellText(T.MMT, 1, 2, rec.mmt.leR); d.setCellText(T.MMT, 2, 2, rec.mmt.leL);
+  if (!secOff('mmt')) {
+    d.setCellText(T.MMT, 1, 1, rec.mmt.ueR); d.setCellText(T.MMT, 2, 1, rec.mmt.ueL);
+    d.setCellText(T.MMT, 1, 2, rec.mmt.leR); d.setCellText(T.MMT, 2, 2, rec.mmt.leL);
+  }
   // GMFCS
-  d.setCellText(T.GMFCS, 0, 0, rec.gmfcs);
+  if (!secOff('gmfcs')) d.setCellText(T.GMFCS, 0, 0, rec.gmfcs);
   // FBG
+  if (!secOff('fbg')) {
   d.setCellText(T.FBG, 0, 0, rec.fbg.grade);
   var desc = String(rec.fbg.desc || '');
   if (!desc.trim() && !rec.fbg.grade) d.setCellLines(T.FBG, 0, 1, ['Static : ', 'Dynamic : ']);
   else d.setCellLines(T.FBG, 0, 1, splitLines(desc).map(function (ln) { return ln.replace(/^\s*[-•·]\s*/, ''); }));
+  } else d.setCellLines(T.FBG, 0, 1, ['']);
   // VAS
   for (var i = 0; i < 3; i++) { // HWPX 양식의 VAS 표는 데이터 3줄(1~3행)뿐: 4번째 이후 줄은 건너뜀
     var v = rec.vas[i];
     var row = i + 1;
-    if (!rec.vasHasPain || !v) { d.setCellText(T.VAS, 1, row, ''); continue; } // 통증 없음 또는 사용하지 않는 줄: 비워 둠
+    if (secOff('vas') || !rec.vasHasPain || !v) { d.setCellText(T.VAS, 1, row, ''); continue; } // 통증 없음 또는 사용하지 않는 줄: 비워 둠
     d.setCellText(T.VAS, 1, row, v.item);
     if (v.score !== null && v.score !== undefined && v.score !== '') {
       var col = 2 + Number(v.score);
@@ -1095,32 +1151,34 @@ function buildSectionXml(sectionXml, rec, hlMap) {
     }
   }
   // 이동 Ambulation
-  d.setCellText(T.AMB, 1, 0, rec.amb.aid);
-  d.setCellLines(T.AMB, 1, 1, splitLines(rec.amb.detail));
+  if (!secOff('amb')) {
+    d.setCellText(T.AMB, 1, 0, rec.amb.aid);
+    d.setCellLines(T.AMB, 1, 1, splitLines(rec.amb.detail));
+  } else d.setCellLines(T.AMB, 1, 1, ['']);
   // K-MBI
-  for (var i = 0; i < 10; i++) {
+  for (var i = 0; i < 10 && !secOff('kmbi'); i++) {
     var sel = rec.kmbi.sel[i];
     for (var c = 0; c < 5; c++) {
       var val = (sel !== null && sel !== undefined && Number(sel) === c) ? String(kmbiScores(i, rec.kmbi.mode)[c]) : '';
       d.setCellText(T.KMBI, 2 + c, 1 + i, val);
     }
   }
-  if (rec.kmbi.mode === 'chair') d.setCellText(T.KMBI, 1, 9, '휠체어/보행(휠체어)');
+  if (!secOff('kmbi') && rec.kmbi.mode === 'chair') d.setCellText(T.KMBI, 1, 9, '휠체어/보행(휠체어)');
   d.setCellText(T.KMBI, 1, 4, '화장실 사용');
   d.setCellText(T.KMBI, 1, 5, '계단 오르기');
   d.setCellText(T.KMBI, 1, 6, '옷 입기');
   d.setCellText(T.KMBI, 1, 7, '대변조절');
   d.setCellText(T.KMBI, 1, 8, '소변조절');
   d.setCellText(T.KMBI, 1, 10, '의자/침대 이동');
-  d.setCellText(T.KMBI, 0, 11, kmbiSummary(rec));
+  d.setCellText(T.KMBI, 0, 11, secOff('kmbi') ? '' : kmbiSummary(rec));
   // FAC
-  if (rec.fac !== '' && rec.fac !== null && rec.fac !== undefined) {
+  if (!secOff('fac') && rec.fac !== '' && rec.fac !== null && rec.fac !== undefined) {
     var fr = Number(rec.fac);
     for (var cc = 0; cc < 3; cc++) hl(T.FAC, cc, fr);
   }
   // Problem list & Plan: 자동 번호(25,26) 대신 일반 문단(24)으로 전환해 사용자가 입력한 형태 그대로 출력
-  d.setCellLines(T.PROBLEM, 0, 1, splitLines(rec.problem), { paraPr: '24' });
-  d.setCellLines(T.PLAN, 0, 1, splitLines(rec.plan), { paraPr: '24' });
+  d.setCellLines(T.PROBLEM, 0, 1, secOff('plan') ? [''] : splitLines(rec.problem), { paraPr: '24' });
+  d.setCellLines(T.PLAN, 0, 1, secOff('plan') ? [''] : splitLines(rec.plan), { paraPr: '24' });
   var out = d.apply();
   // 바닥글 (기관명)
   if (rec.footer !== undefined) {
@@ -1142,9 +1200,9 @@ function collectHighlightBorderFills(sectionXml, rec) {
   var used = {};
   var d = new HwpxDoc(sectionXml);
   rec.vas.slice(0, 3).forEach(function (v, i) {
-    if (rec.vasHasPain && v.score !== null && v.score !== undefined && v.score !== '') used[d.getCellBorderFill(T.VAS, 2 + Number(v.score), i + 1)] = true;
+    if (sectionOn(rec, 'vas') && rec.vasHasPain && v.score !== null && v.score !== undefined && v.score !== '') used[d.getCellBorderFill(T.VAS, 2 + Number(v.score), i + 1)] = true;
   });
-  if (rec.fac !== '' && rec.fac !== null && rec.fac !== undefined) {
+  if (sectionOn(rec, 'fac') && rec.fac !== '' && rec.fac !== null && rec.fac !== undefined) {
     for (var cc = 0; cc < 3; cc++) used[d.getCellBorderFill(T.FAC, cc, Number(rec.fac))] = true;
   }
   return used;
@@ -1243,13 +1301,13 @@ function buildPreviewText(rec) {
   lines.push('이름: ' + headerNameLine(rec));
   lines.push('장애유형: ' + rec.disability);
   lines.push('평가일: ' + rec.evalDate + '  평가자: ' + DEFAULT_EVALUATOR);
-  lines.push('ROM U/E R:' + rec.rom.ueR + ' L:' + rec.rom.ueL + ' / L/E R:' + rec.rom.leR + ' L:' + rec.rom.leL);
-  lines.push('GMFCS: ' + rec.gmfcs + '  기능적균형등급: ' + rec.fbg.grade);
-  lines.push(rec.fbg.desc || '');
-  lines.push('K-MBI ' + kmbiSummary(rec));
-  lines.push('FAC: ' + rec.fac);
-  lines.push('Problem list: ' + (rec.problem || ''));
-  lines.push('Plan: ' + (rec.plan || ''));
+  if (sectionOn(rec, 'rom')) lines.push('ROM U/E R:' + rec.rom.ueR + ' L:' + rec.rom.ueL + ' / L/E R:' + rec.rom.leR + ' L:' + rec.rom.leL);
+  if (sectionOn(rec, 'gmfcs') || sectionOn(rec, 'fbg')) lines.push((sectionOn(rec, 'gmfcs') ? 'GMFCS: ' + rec.gmfcs : '') + (sectionOn(rec, 'gmfcs') && sectionOn(rec, 'fbg') ? '  ' : '') + (sectionOn(rec, 'fbg') ? '기능적균형등급: ' + rec.fbg.grade : ''));
+  if (sectionOn(rec, 'fbg')) lines.push(rec.fbg.desc || '');
+  if (sectionOn(rec, 'kmbi')) lines.push('K-MBI ' + kmbiSummary(rec));
+  if (sectionOn(rec, 'fac')) lines.push('FAC: ' + rec.fac);
+  if (sectionOn(rec, 'plan')) lines.push('Problem list: ' + (rec.problem || ''));
+  if (sectionOn(rec, 'plan')) lines.push('Plan: ' + (rec.plan || ''));
   return lines.join('\n');
 }
 
@@ -1433,6 +1491,43 @@ if (typeof globalThis !== 'undefined') {
   }
   var ROM_LABELS = ['Full-ROM', '경도 제한', '중도 제한'];
 
+  var SECTION_UI = [
+    ['rom', 'ROM', 'sec-rom'], ['mas', 'MAS', 'sec-mas'], ['mmt', 'MMT', 'sec-mmt'], ['gmfcs', 'GMFCS', 'sec-gmfcs'],
+    ['fbg', '균형(FBG)', 'sec-fbg'], ['vas', 'VAS', 'sec-vas'], ['amb', '이동', 'sec-amb'], ['kmbi', 'K-MBI', 'sec-kmbi'],
+    ['fac', 'FAC', 'sec-fac'], ['plan', '소견·계획', 'sec-plan']
+  ];
+  function sectionPickerHtml(r) {
+    var on = SECTION_UI.filter(function (x) { return sectionOn(r, x[0]); }).length;
+    var h = '<section class="card secpick" id="sec-pick"><div class="secpickhead"><div class="secpicktitle"><b>평가 항목 선택</b><span class="secpickcount" id="secPickCount">' + on + ' / ' + SECTION_UI.length + ' 선택</span></div><button type="button" class="quick ghost" data-act="secAll">' + (on === SECTION_UI.length ? '전체 해제' : '전체 선택') + '</button></div>';
+    h += '<div class="secchips" role="group" aria-label="평가 항목 선택">';
+    SECTION_UI.forEach(function (x) {
+      var k = sectionOn(r, x[0]);
+      h += '<button type="button" class="secchip' + (k ? ' on' : '') + '" data-act="secToggle" data-sec="' + x[0] + '" aria-pressed="' + k + '"><span class="secmark" aria-hidden="true">' + (k ? '✓' : '') + '</span>' + esc(x[1]) + '</button>';
+    });
+    h += '</div><p class="secpickhint">끈 항목은 입력 화면·인쇄·HWPX에서 빠지며, 입력한 내용은 다시 켜면 그대로 돌아옵니다.</p></section>';
+    return h;
+  }
+  function applySectionVisibility() {
+    var r = current(); if (!r) return;
+    var n = 2;
+    SECTION_UI.forEach(function (x) {
+      var el = document.getElementById(x[2]);
+      var on = sectionOn(r, x[0]);
+      if (el) {
+        el.hidden = !on;
+        if (on) { var st = el.querySelector('.step'); if (st) st.textContent = (n < 10 ? '0' : '') + n; n++; }
+      }
+    });
+    $$('.jumps button[data-jump]').forEach(function (b) {
+      var id = b.getAttribute('data-jump');
+      if (id === 'sec-info') return;
+      if (id === 'sec-gmfcs') { b.hidden = !(sectionOn(r, 'gmfcs') || sectionOn(r, 'fbg')); b.querySelector('span').textContent = sectionOn(r, 'gmfcs') ? (sectionOn(r, 'fbg') ? 'GMFCS·균형' : 'GMFCS') : '균형'; return; }
+      var key = id.replace('sec-', '');
+      b.hidden = !sectionOn(r, key);
+    });
+    $$('.kmbiPill').forEach(function (p) { p.hidden = !sectionOn(r, 'kmbi'); });
+  }
+
   function sectionHead(num, title, sub, tools) {
     return '<div class="shead"><h2><span class="step">' + num + '</span><span class="stitle">' + title + (sub ? ' <i>' + sub + '</i>' : '') + '</span></h2>' + (tools ? '<div class="stools">' + tools + '</div>' : '') + '</div>';
   }
@@ -1451,6 +1546,9 @@ if (typeof globalThis !== 'undefined') {
     h += '<label class="fld"><span>평가자</span><input type="text" value="' + esc(DEFAULT_EVALUATOR) + '" readonly tabindex="-1" style="background:var(--bg);color:var(--ink2);font-weight:600;cursor:default"></label>';
     h += '<label class="fld full"><span>하단 기관명 <small>(바닥글)</small></span><input type="text" value="' + esc(DEFAULT_FOOTER) + '" readonly tabindex="-1" style="background:var(--bg);color:var(--ink2);font-weight:600;cursor:default"></label>';
     h += '</div></section>';
+
+    // 평가 항목 선택 (기본 정보 제외)
+    h += sectionPickerHtml(r);
 
     // ROM
     h += '<section class="card" id="sec-rom">' + sectionHead('02', '관절가동범위', 'ROM', '<button type="button" class="quick" data-act="romAllFull">전체 Full-ROM</button><button type="button" class="quick ghost" data-act="romClear">비우기</button>');
@@ -1597,6 +1695,7 @@ if (typeof globalThis !== 'undefined') {
     h += '<section class="card actions"><button type="button" class="btn primary big" data-act="exportHwpx">HWPX 파일로 저장</button><button type="button" class="btn big" data-act="print">인쇄 / PDF 미리보기</button><button type="button" class="btn big danger-outline" data-act="resetForm" title="현재 이용인의 평가표 입력 내용을 모두 비웁니다">초기화</button></section>';
 
     $('#form').innerHTML = h;
+    applySectionVisibility();
     updateLive();
     updateFacSel();
     $('#currentName').textContent = r.name || '(이름 없음)';
@@ -1653,15 +1752,23 @@ if (typeof globalThis !== 'undefined') {
   ];
   function updateNav() {
     var r = current(); if (!r) return;
-    var done = 0;
+    var done = 0, total = 0;
     NAV.forEach(function (n) {
       var ok = false;
       try { ok = n[1](r); } catch (e) {}
-      if (ok) done++;
+      var counted = true;
+      if (n[0] === 'sec-gmfcs') {
+        var parts = [];
+        if (sectionOn(r, 'gmfcs')) parts.push(!!r.gmfcs);
+        if (sectionOn(r, 'fbg')) parts.push(!!r.fbg.grade);
+        counted = parts.length > 0;
+        ok = counted && parts.every(function (x) { return x; });
+      } else if (n[0] !== 'sec-info') counted = sectionOn(r, n[0].replace('sec-', ''));
+      if (counted) { total++; if (ok) done++; }
       $$('.jumps button[data-jump="' + n[0] + '"]').forEach(function (b) { b.classList.toggle('done', ok); });
     });
-    var pc = $('#progressText'); if (pc) pc.textContent = done + '/' + NAV.length;
-    var pb = $('#progressFill'); if (pb) pb.style.width = (done / NAV.length * 100) + '%';
+    var pc = $('#progressText'); if (pc) pc.textContent = done + '/' + total;
+    var pb = $('#progressFill'); if (pb) pb.style.width = (total ? done / total * 100 : 0) + '%';
   }
   var navTick = false;
   function updateActiveNav() {
@@ -1835,50 +1942,71 @@ if (typeof globalThis !== 'undefined') {
     function sel2(a, b) { return '<td>' + v(a) + '</td><td>' + v(b) + '</td>'; }
     var h = '<div class="sheet"><div class="ptitle">Physical Therapy Chart</div>';
     h += '<table class="phead"><tr><td class="lb">이름<br>장애유형</td><td class="vl">' + v(headerNameLine(r)) + '<br>' + v(r.disability) + '</td><td class="lb r">평가일<br>평가자</td><td class="vl">' + v(r.evalDate) + '<br>' + v(r.evaluator) + '</td></tr></table>';
-    h += '<div class="pcols"><div class="pcol">';
-    h += '<div class="psec">▶ 관절 및 근 수행능력</div>';
-    h += '<div class="psub">관절가동범위 <i>ROM</i></div><table class="pt rom"><colgroup><col style="width:18%"><col style="width:41%"><col style="width:41%"></colgroup><tr><th></th><th>R</th><th>L</th></tr><tr><th>U/E</th>' + sel2(r.rom.ueR, r.rom.ueL) + '</tr><tr><th>L/E</th>' + sel2(r.rom.leR, r.rom.leL) + '</tr></table>';
-    h += '<div class="psub">근육경직평가척도 <i>MAS</i></div>';
+    var S = function (k) { return sectionOn(r, k); };
+    var L = '';
+    if (S('rom') || S('mas') || S('mmt') || S('gmfcs') || S('fbg')) L += '<div class="psec">▶ 관절 및 근 수행능력</div>';
+    if (S('rom')) L += '<div class="psub">관절가동범위 <i>ROM</i></div><table class="pt rom"><colgroup><col style="width:18%"><col style="width:41%"><col style="width:41%"></colgroup><tr><th></th><th>R</th><th>L</th></tr><tr><th>U/E</th>' + sel2(r.rom.ueR, r.rom.ueL) + '</tr><tr><th>L/E</th>' + sel2(r.rom.leR, r.rom.leL) + '</tr></table>';
+    if (S('mas')) {
+    L += '<div class="psub">근육경직평가척도 <i>MAS</i></div>';
     [['ue', 'U/E', MAS_UE], ['le', 'L/E', MAS_LE]].forEach(function (g) {
-      h += '<table class="pt mas"><colgroup><col style="width:24%"><col style="width:14%"><col style="width:13%"><col style="width:13%"><col style="width:36%"></colgroup><tr><th colspan="2">' + g[1] + '</th><th>R</th><th>L</th><th>comment</th></tr>';
-      g[2].forEach(function (row, i) { var m = r.mas[g[0]][i]; h += '<tr><th>' + row[0] + '</th><th>' + row[1] + '</th><td>' + v(m.r) + '</td><td>' + v(m.l) + '</td><td>' + v(m.c) + '</td></tr>'; });
-      h += '</table>';
+      L += '<table class="pt mas"><colgroup><col style="width:24%"><col style="width:14%"><col style="width:13%"><col style="width:13%"><col style="width:36%"></colgroup><tr><th colspan="2">' + g[1] + '</th><th>R</th><th>L</th><th>comment</th></tr>';
+      g[2].forEach(function (row, i) { var m = r.mas[g[0]][i]; L += '<tr><th>' + row[0] + '</th><th>' + row[1] + '</th><td>' + v(m.r) + '</td><td>' + v(m.l) + '</td><td>' + v(m.c) + '</td></tr>'; });
+      L += '</table>';
     });
-    h += '<div class="psub">근력측정검사 <i>MMT</i></div><table class="pt mmt"><colgroup><col style="width:18%"><col style="width:41%"><col style="width:41%"></colgroup><tr><th></th><th>R</th><th>L</th></tr><tr><th>U/E</th>' + sel2(r.mmt.ueR, r.mmt.ueL) + '</tr><tr><th>L/E</th>' + sel2(r.mmt.leR, r.mmt.leL) + '</tr></table>';
-    h += '<div class="psub">뇌성마비 대운동 기능분류 <i>GMFCS</i></div><table class="pt"><tr><td class="hd">' + v(r.gmfcs) + '&nbsp;</td></tr></table>';
-    h += '<div class="psub">기능적균형등급 <i>Functional Balance Grade</i></div><table class="pt"><tr><td class="hd">' + v(r.fbg.grade) + '&nbsp;</td></tr><tr><td class="desc">' + (r.fbg.desc ? splitLines(r.fbg.desc).map(esc).join('<br>') : (r.fbg.grade ? '&nbsp;' : 'Static : <br>Dynamic : ')) + '</td></tr></table>';
-    h += '<div class="psec">▶ 통증</div><div class="psub">시각적표시눈금 <i>VAS</i></div>';
-    if (!r.vasHasPain) h += '<table class="pt vas"><tr><td class="vasnone">통증 없음</td></tr></table>';
-    else {
-    h += '<table class="pt vas"><colgroup><col style="width:6%"><col style="width:22%">' + '<col style="width:6.545%">'.repeat(11) + '</colgroup><tr><th></th><th>항목</th><th colspan="11">통증(불편) 정도</th></tr>';
-    r.vas.forEach(function (vv, i) {
-      h += '<tr><th>' + (i + 1) + '</th><td>' + v(vv.item) + '</td>';
-      for (var s = 0; s <= 10; s++) { var on = vv.score !== null && vv.score !== '' && Number(vv.score) === s; h += '<td class="' + (on ? 'hl' : '') + '">' + s + '</td>'; }
-      h += '</tr>';
-    });
-    h += '</table>';
     }
-    h += '</div><div class="pcol">';
-    h += '<div class="psec">▶ 기능평가도구</div><div class="psub">이동 <i>Ambulation</i></div>';
-    h += '<table class="pt amb"><colgroup><col style="width:32%"><col style="width:68%"></colgroup><tr><th>보장구 사용 유/무</th><td>' + v(r.amb.aid) + '</td></tr><tr><th>종류 및 빈도</th><td class="desc">' + (splitLines(r.amb.detail).map(esc).join('<br>') || '&nbsp;') + '</td></tr></table>';
-    h += '<div class="psub">수정된바델지수 <i>K-MBI</i></div><table class="pt kmbi"><colgroup><col style="width:6%"><col style="width:29%"><col style="width:13%"><col style="width:13%"><col style="width:13%"><col style="width:13%"><col style="width:13%"></colgroup><tr><th></th><th>항목</th>' + KMBI_LEVELS.map(function (l) { return '<th>' + l.replace(' ', '<br>') + '</th>'; }).join('') + '</tr>';
+    if (S('mmt')) {
+    L += '<div class="psub">근력측정검사 <i>MMT</i></div><table class="pt mmt"><colgroup><col style="width:18%"><col style="width:41%"><col style="width:41%"></colgroup><tr><th></th><th>R</th><th>L</th></tr><tr><th>U/E</th>' + sel2(r.mmt.ueR, r.mmt.ueL) + '</tr><tr><th>L/E</th>' + sel2(r.mmt.leR, r.mmt.leL) + '</tr></table>';
+    }
+    if (S('gmfcs')) {
+    L += '<div class="psub">뇌성마비 대운동 기능분류 <i>GMFCS</i></div><table class="pt"><tr><td class="hd">' + v(r.gmfcs) + '&nbsp;</td></tr></table>';
+    }
+    if (S('fbg')) {
+    L += '<div class="psub">기능적균형등급 <i>Functional Balance Grade</i></div><table class="pt"><tr><td class="hd">' + v(r.fbg.grade) + '&nbsp;</td></tr><tr><td class="desc">' + (r.fbg.desc ? splitLines(r.fbg.desc).map(esc).join('<br>') : (r.fbg.grade ? '&nbsp;' : 'Static : <br>Dynamic : ')) + '</td></tr></table>';
+    }
+    if (S('vas')) {
+    L += '<div class="psec">▶ 통증</div><div class="psub">시각적표시눈금 <i>VAS</i></div>';
+    if (!r.vasHasPain) L += '<table class="pt vas"><tr><td class="vasnone">통증 없음</td></tr></table>';
+    else {
+    L += '<table class="pt vas"><colgroup><col style="width:6%"><col style="width:22%">' + '<col style="width:6.545%">'.repeat(11) + '</colgroup><tr><th></th><th>항목</th><th colspan="11">통증(불편) 정도</th></tr>';
+    r.vas.forEach(function (vv, i) {
+      L += '<tr><th>' + (i + 1) + '</th><td>' + v(vv.item) + '</td>';
+      for (var s = 0; s <= 10; s++) { var on = vv.score !== null && vv.score !== '' && Number(vv.score) === s; L += '<td class="' + (on ? 'hl' : '') + '">' + s + '</td>'; }
+      L += '</tr>';
+    });
+    L += '</table>';
+    }
+    }
+    var R = '';
+    if (S('amb') || S('kmbi') || S('fac')) R += '<div class="psec">▶ 기능평가도구</div>';
+    if (S('amb')) R += '<div class="psub">이동 <i>Ambulation</i></div>';
+    if (S('amb')) R += '<table class="pt amb"><colgroup><col style="width:32%"><col style="width:68%"></colgroup><tr><th>보장구 사용 유/무</th><td>' + v(r.amb.aid) + '</td></tr><tr><th>종류 및 빈도</th><td class="desc">' + (splitLines(r.amb.detail).map(esc).join('<br>') || '&nbsp;') + '</td></tr></table>';
+    if (S('kmbi')) {
+    R += '<div class="psub">수정된바델지수 <i>K-MBI</i></div><table class="pt kmbi"><colgroup><col style="width:6%"><col style="width:29%"><col style="width:13%"><col style="width:13%"><col style="width:13%"><col style="width:13%"><col style="width:13%"></colgroup><tr><th></th><th>항목</th>' + KMBI_LEVELS.map(function (l) { return '<th>' + l.replace(' ', '<br>') + '</th>'; }).join('') + '</tr>';
     for (var i = 0; i < 10; i++) {
       var nm = KMBI_ROWS[i].name;
       if (i === 8 && r.kmbi.mode === 'chair') nm = '휠체어/보행(휠체어)';
-      h += '<tr><th>' + (i + 1) + '</th><td>' + esc(nm) + '</td>';
-      for (var c = 0; c < 5; c++) { var on = r.kmbi.sel[i] !== null && Number(r.kmbi.sel[i]) === c; h += '<td>' + (on ? kmbiScores(i, r.kmbi.mode)[c] : '') + '</td>'; }
-      h += '</tr>';
+      R += '<tr><th>' + (i + 1) + '</th><td>' + esc(nm) + '</td>';
+      for (var c = 0; c < 5; c++) { var on = r.kmbi.sel[i] !== null && Number(r.kmbi.sel[i]) === c; R += '<td>' + (on ? kmbiScores(i, r.kmbi.mode)[c] : '') + '</td>'; }
+      R += '</tr>';
     }
-    h += '<tr><td colspan="7" class="sum">' + esc(kmbiSummary(r)) + '</td></tr></table>';
-    h += '<div class="psub">기능적 보행지수 <i>FAC</i></div><table class="pt fac"><colgroup><col style="width:8%"><col style="width:30%"><col style="width:62%"></colgroup>';
+    R += '<tr><td colspan="7" class="sum">' + esc(kmbiSummary(r)) + '</td></tr></table>';
+    }
+    if (S('fac')) {
+    R += '<div class="psub">기능적 보행지수 <i>FAC</i></div><table class="pt fac"><colgroup><col style="width:8%"><col style="width:30%"><col style="width:62%"></colgroup>';
     var facSel = FAC_ROWS.filter(function (f) { return r.fac === f[0]; });
-    if (facSel.length) facSel.forEach(function (f) { h += '<tr class="hl"><td>' + f[0] + '</td><td>' + esc(f[1]) + '</td><td class="desc">' + esc(f[2]) + '</td></tr>'; });
-    else h += '<tr><td>-</td><td></td><td class="desc">&nbsp;</td></tr>';
-    h += '</table>';
-    h += '<div class="psec">▶ Problem list &amp; Plan</div>';
-    h += '<table class="pt pp"><tr><th>Problem list</th></tr><tr><td class="desc">' + (splitLines(r.problem).map(esc).join('<br>') || '&nbsp;<br>&nbsp;<br>&nbsp;') + '</td></tr></table>';
-    h += '<table class="pt pp"><tr><th>Plan</th></tr><tr><td class="desc">' + (splitLines(r.plan).map(esc).join('<br>') || '&nbsp;<br>&nbsp;<br>&nbsp;') + '</td></tr></table>';
+    if (facSel.length) facSel.forEach(function (f) { R += '<tr class="hl"><td>' + f[0] + '</td><td>' + esc(f[1]) + '</td><td class="desc">' + esc(f[2]) + '</td></tr>'; });
+    else R += '<tr><td>-</td><td></td><td class="desc">&nbsp;</td></tr>';
+    R += '</table>';
+    }
+    if (S('plan')) {
+    R += '<div class="psec">▶ Problem list &amp; Plan</div>';
+    R += '<table class="pt pp"><tr><th>Problem list</th></tr><tr><td class="desc">' + (splitLines(r.problem).map(esc).join('<br>') || '&nbsp;<br>&nbsp;<br>&nbsp;') + '</td></tr></table>';
+    R += '<table class="pt pp"><tr><th>Plan</th></tr><tr><td class="desc">' + (splitLines(r.plan).map(esc).join('<br>') || '&nbsp;<br>&nbsp;<br>&nbsp;') + '</td></tr></table>';
+    }
+    if (L && R) h += '<div class="pcols"><div class="pcol">' + L + '</div><div class="pcol">' + R + '</div></div>';
+    else if (L || R) h += '<div class="pcols single"><div class="pcol">' + (L || R) + '</div></div>';
     h += '</div></div><div class="pfooter">' + v(r.footer) + '</div></div>';
+    document.documentElement.style.setProperty('--printFooter', '"' + String(r.footer || '').replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/[\r\n]+/g, ' ') + '"');
     $('#printArea').innerHTML = h;
   }
 
@@ -1941,6 +2069,21 @@ if (typeof globalThis !== 'undefined') {
       if (b.dataset.act === 'vasRemove') {
         var ri = Number(b.dataset.vasidx);
         if (r.vas.length > 1 && ri >= 0 && ri < r.vas.length) { r.vas.splice(ri, 1); saveNow(); renderForm(); updateLive(); }
+        return;
+      }
+      if (b.dataset.act === 'secToggle') {
+        var sk = b.dataset.sec;
+        if (!r.sections) r.sections = defaultSections();
+        r.sections[sk] = !sectionOn(r, sk);
+        saveNow(); renderForm(); updateNav();
+        var again = $('.secchip[data-sec="' + sk + '"]'); if (again) again.focus({ preventScroll: true });
+        return;
+      }
+      if (b.dataset.act === 'secAll') {
+        var allOn = SECTION_KEYS.every(function (k) { return sectionOn(r, k); });
+        r.sections = defaultSections();
+        if (allOn) SECTION_KEYS.forEach(function (k) { r.sections[k] = false; });
+        saveNow(); renderForm(); updateNav();
         return;
       }
       if (b.dataset.act === 'vasPain') {
