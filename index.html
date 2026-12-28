@@ -323,11 +323,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
   .kmbi th,.kmbi td{padding:3px}
   .mode{padding:4px 6px;font-size:12px}
   .mode small{display:none}
-  .bottombar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:35;align-items:center;gap:10px;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:10px 12px;padding-bottom:calc(10px + env(safe-area-inset-bottom));box-shadow:0 -4px 16px rgba(15,23,42,.06)}
-  .bottombar .kmbiPill{flex:1;min-width:0;background:#f8fafc;border-color:var(--line);color:var(--slate);justify-content:flex-start;overflow:hidden}
+  .bottombar{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:35;align-items:center;gap:6px;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--line);padding:8px 10px;padding-bottom:calc(8px + env(safe-area-inset-bottom));box-shadow:0 -4px 16px rgba(15,23,42,.06)}
+  .bottombar .kmbiPill{flex:1;min-width:0;background:#f8fafc;border-color:var(--line);color:var(--slate);justify-content:flex-start;overflow:hidden;font-size:12px;padding:6px 8px;gap:4px}
   .bottombar .kmbiPill .kp-lvl{display:inline;overflow:hidden;text-overflow:ellipsis}
-  .bottombar .bb-print{min-height:46px;border-radius:12px;border:1px solid var(--line);background:#fff;padding:0 12px;font-weight:600;color:var(--slate)}
-  .bottombar .bb-export{min-height:46px;border-radius:12px;border:0;background:var(--teal);color:#fff;padding:0 16px;font-weight:700;white-space:nowrap}
+  .bottombar .bb-print{min-height:42px;border-radius:10px;border:1px solid var(--line);background:#fff;padding:0 9px;font-size:12px;font-weight:600;color:var(--slate);white-space:nowrap;flex-shrink:0}
+  .bottombar .bb-export{min-height:42px;border-radius:10px;border:0;background:var(--teal);color:#fff;padding:0 10px;font-size:12px;font-weight:700;white-space:nowrap;flex-shrink:0}
   .toast{bottom:calc(84px + env(safe-area-inset-bottom))}
   .jumps .prog{display:none;display:none}
 }
@@ -716,6 +716,26 @@ input[type=date]::-webkit-calendar-picker-indicator{margin-left:auto}
   .masmotion{min-height:42px;font-size:14.5px}
   #sec-mas .stools{width:100%}
 }
+
+/* 여러 이용인 인쇄 / PDF */
+.printmodal{z-index:85}
+.pmquick{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.pmcount{margin-left:auto;font-size:13px;font-weight:700;color:var(--teal-700)}
+.pmlist{list-style:none;margin:0;padding:0;max-height:46vh;overflow:auto;border:1px solid var(--line);border-radius:12px}
+.pmlist li + li{border-top:1px solid #f1f5f9}
+.pmlist label{display:flex;align-items:center;gap:10px;padding:10px 12px;cursor:pointer;min-height:48px}
+.pmlist label:hover{background:#f8fafc}
+.pmlist input{width:20px;height:20px;accent-color:var(--teal);flex:none}
+.pmname{font-weight:700;color:var(--navy);min-width:0;overflow-wrap:anywhere}
+.pmname.unnamed{color:var(--muted);font-weight:600}
+.pmmeta{margin-left:auto;font-size:12.5px;color:var(--muted);text-align:right;white-space:nowrap}
+.pmcur{font-size:11.5px;font-weight:700;color:var(--teal-700);background:var(--teal-soft);border:1px solid var(--teal-line);border-radius:999px;padding:1px 7px;margin-left:6px}
+#pmGo:disabled{opacity:.5;cursor:not-allowed}
+@media print{
+  .printmodal{display:none!important}
+  html,body{height:auto!important;overflow:visible!important}
+  .psheet ~ .psheet{break-before:page;page-break-before:always}
+}
 </style>
 </head>
 <body>
@@ -726,8 +746,8 @@ input[type=date]::-webkit-calendar-picker-indicator{margin-left:auto}
     <span class="kmbiPill" title="K-MBI 합산점수"></span>
     <span class="saveStatus" id="saveStatus"><span class="sdot"></span><span class="stxt"></span></span>
     <button type="button" class="tbtn syncbtn" id="syncBtn" data-state="off" title="동기화 · 미연결" aria-label="동기화 · 미연결"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19a4.5 4.5 0 0 0 .5-8.97A6 6 0 0 0 6.34 8.5 4.5 4.5 0 0 0 7 19z"/></svg><span class="synclabel">동기화</span><span class="syncdot" aria-hidden="true"></span></button>
-    <button type="button" class="tbtn hide-m" data-act="print">인쇄/PDF</button>
-    <button type="button" class="tbtn primary top-export" data-act="exportHwpx">HWPX 저장</button>
+    <button type="button" class="tbtn hide-m" data-act="print" title="목록의 모든 이용인 평가표를 인쇄 / PDF로 저장">전체 인쇄/PDF</button>
+    <button type="button" class="tbtn primary top-export" data-act="exportHwpx" title="목록의 모든 이용인 평가표를 하나의 HWPX 파일로 저장">전체 HWPX 저장</button>
   </div>
 </header>
 <div class="layout">
@@ -754,8 +774,8 @@ input[type=date]::-webkit-calendar-picker-indicator{margin-left:auto}
 </div>
 <div class="bottombar">
   <span class="kmbiPill"></span>
-  <button type="button" class="bb-print" data-act="print">인쇄</button>
-  <button type="button" class="bb-export" data-act="exportHwpx">HWPX 저장</button>
+  <button type="button" class="bb-print" data-act="print" title="전체 이용인 인쇄 / PDF">전체 인쇄</button>
+  <button type="button" class="bb-export" data-act="exportHwpx" title="전체 이용인 HWPX 저장">전체 HWPX</button>
 </div>
 <div id="printArea"></div>
 <div class="toast" id="toast" role="status"></div>
@@ -1493,6 +1513,59 @@ function generateHwpx(rec, assets) {
   });
   return buildZip(entries);
 }
+function generateHwpxAll(recs, assets) {
+  assets = assets || HWPX_ASSETS;
+  recs = (recs || []).map(normalizeRecord);
+  if (recs.length <= 1) return generateHwpx(recs[0] || newRecord(), assets);
+  var section = bytesToStr(b64ToBytes(assets['Contents/section0.xml']));
+  var header = bytesToStr(b64ToBytes(assets['Contents/header.xml']));
+  var used = {};
+  recs.forEach(function (rec) { var u = collectHighlightBorderFills(section, rec); Object.keys(u).forEach(function (k) { used[k] = true; }); });
+  var ph = prepareHeader(header, used);
+  var secs = recs.map(function (rec) { return buildSectionXml(section, rec, ph.map); });
+  function secRange(xml) {
+    var open = xml.indexOf('<hs:sec');
+    var openEnd = xml.indexOf('>', open) + 1;
+    var close = xml.lastIndexOf('</hs:sec>');
+    return { openEnd: openEnd, close: close };
+  }
+  var master = secs[0];
+  var appended = '';
+  for (var idx = 1; idx < secs.length; idx++) {
+    var xml = secs[idx];
+    var rg = secRange(xml);
+    var kids = directChildren(xml, 'hp:p', rg.openEnd, rg.close);
+    var chunk = kids.map(function (k) { return xml.slice(k.start, k.end); }).join('');
+    // 첫 문단: 구역 설정(secPr)과 단 설정(colPr) 제거 후 새 쪽에서 시작
+    var first = kids.length ? xml.slice(kids[0].start, kids[0].end) : '';
+    if (first) {
+      var f2 = first.replace(/<hp:secPr\b[\s\S]*?<\/hp:secPr>/, '').replace(/<hp:ctrl>\s*<hp:colPr\b[^>]*\/>\s*<\/hp:ctrl>/, '');
+      f2 = f2.replace(/^(<hp:p\b[^>]*\spageBreak=")\d+(")/, '$11$2');
+      chunk = f2 + chunk.slice(first.length);
+    }
+    // 고유 id 부여 (0은 그대로)
+    var off = idx * 100000;
+    chunk = chunk.replace(/(\s(?:id|instid)=")(\d+)(")/g, function (m, a, n, b) { return n === '0' ? m : a + (Number(n) + off) + b; });
+    appended += chunk;
+  }
+  var mr = secRange(master);
+  var merged = master.slice(0, mr.close) + appended + master.slice(mr.close);
+  var preview = recs.map(buildPreviewText).join('\n\n---\n\n');
+  var entries = [];
+  HWPX_ORDER.forEach(function (name) {
+    var data;
+    if (name === 'Contents/section0.xml') data = strToBytes(merged);
+    else if (name === 'Contents/header.xml') data = strToBytes(ph.xml);
+    else if (name === 'Preview/PrvText.txt') data = strToBytes(preview);
+    else data = b64ToBytes(assets[name]);
+    entries.push({ name: name, data: data });
+  });
+  return buildZip(entries);
+}
+function exportAllFileName(recs) {
+  if (recs.length === 1) return exportFileName(recs[0]);
+  return '물리치료평가표_전체_' + recs.length + '명_' + todayStr() + '.hwpx';
+}
 function safeFileName(s) { return String(s || '').replace(/[\\\/:*?"<>|\s]+/g, '_').replace(/^_+|_+$/g, ''); }
 function exportFileName(rec) {
   return '물리치료평가표_' + (safeFileName(rec.name) || '이름없음') + '_' + (safeFileName(rec.evalDate) || '날짜없음') + '.hwpx';
@@ -1500,7 +1573,7 @@ function exportFileName(rec) {
 
 /* 테스트/외부 연동용 */
 if (typeof globalThis !== 'undefined') {
-  globalThis.PTChart = { generateHwpx: generateHwpx, exportFileName: exportFileName, newRecord: newRecord, normalizeRecord: normalizeRecord, kmbiSummary: kmbiSummary, kmbiTotal: kmbiTotal, calcAge: calcAge, buildSectionXml: buildSectionXml, crc32: crc32, HWPX_ASSETS: HWPX_ASSETS, fbgAutoText: fbgAutoText };
+  globalThis.PTChart = { generateHwpx: generateHwpx, generateHwpxAll: generateHwpxAll, exportFileName: exportFileName, newRecord: newRecord, normalizeRecord: normalizeRecord, kmbiSummary: kmbiSummary, kmbiTotal: kmbiTotal, calcAge: calcAge, buildSectionXml: buildSectionXml, crc32: crc32, HWPX_ASSETS: HWPX_ASSETS, fbgAutoText: fbgAutoText };
 }
 
 /* ===================== UI (v2 polish) ===================== */
@@ -1874,7 +1947,7 @@ if (typeof globalThis !== 'undefined') {
     h += '</div><div class="facsel" id="facSel"></div><p class="hint">등급을 고르면 HWPX·인쇄에서도 그 줄이 배경색으로 강조됩니다. 양식의 FAC 기준표는 원본 그대로 유지됩니다.</p></section>';
 
     // Problem & Plan
-    h += '<section class="card" id="sec-plan">' + sectionHead('11', 'Problem list &amp; Plan', '소견·계획');
+    h += '<section class="card" id="sec-plan">' + sectionHead('11', 'Problem list &amp; Plan', '');
     h += '<div class="grid1">';
     h += '<label class="fld"><span>Problem list</span>' + ta('problem', r.problem, 'rows="5" placeholder="문제점을 입력하세요"') + '</label>';
     h += '<label class="fld"><span>Plan</span>' + ta('plan', r.plan, 'rows="5" placeholder="치료 계획을 입력하세요"') + '</label>';
@@ -2060,14 +2133,14 @@ if (typeof globalThis !== 'undefined') {
   }
 
   function exportHwpx() {
-    var r = current();
+    var recs = state.clients.slice();
     try {
       saveNow();
-      var bytes = generateHwpx(r);
+      var bytes = recs.length <= 1 ? generateHwpx(recs[0] || current()) : generateHwpxAll(recs);
       var blob = new Blob([bytes], { type: 'application/hwp+zip' });
-      var fn = exportFileName(r);
+      var fn = exportAllFileName(recs.length ? recs : [current()]);
       downloadBlob(blob, fn);
-      toast('HWPX 저장: ' + fn);
+      toast(recs.length >= 2 ? '전체 ' + recs.length + '명 평가표를 HWPX로 저장했습니다.' : 'HWPX 저장: ' + fn);
     } catch (e) {
       console.error(e);
       toast('HWPX 파일을 만드는 중 오류가 발생했습니다. ' + (e && e.message ? e.message : e), 'bad');
@@ -2137,8 +2210,8 @@ if (typeof globalThis !== 'undefined') {
   function openDrawer(open) { document.body.classList.toggle('drawer-open', open); }
 
   /* ---------- print view (unchanged layout) ---------- */
-  function buildPrint() {
-    var r = current();
+  function buildPrintSheetHtml(rec) {
+    var r = rec || current();
     function v(x) { return esc(x || ''); }
     function sel2(a, b) { return '<td>' + v(a) + '</td><td>' + v(b) + '</td>'; }
     var h = '<div class="sheet"><div class="ptitle">Physical Therapy Chart</div>';
@@ -2208,8 +2281,49 @@ if (typeof globalThis !== 'undefined') {
     if (L && R) h += '<div class="pcols"><div class="pcol">' + L + '</div><div class="pcol">' + R + '</div></div>';
     else if (L || R) h += '<div class="pcols single"><div class="pcol">' + (L || R) + '</div></div>';
     h += '</div></div><div class="pfooter">' + v(r.footer) + '</div></div>';
-    document.documentElement.style.setProperty('--printFooter', '"' + String(r.footer || '').replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/[\r\n]+/g, ' ') + '"');
-    $('#printArea').innerHTML = h;
+    return { html: h, footer: r.footer || '' };
+  }
+  function renderPrint(recs) {
+    var list = (Array.isArray(recs) && recs.length) ? recs : [current()];
+    var parts = list.map(function (rec) { return buildPrintSheetHtml(rec); });
+    // .sheet 바로 뒤에 .pfooter가 형제로 오므로, 쪽 나눔 클래스는 .sheet 자체에 붙임
+    var html = parts.map(function (p) { return p.html.replace('<div class="sheet">', '<div class="sheet psheet">'); }).join('');
+    var footer = parts.length ? parts[0].footer : '';
+    document.documentElement.style.setProperty('--printFooter', '"' + String(footer || '').replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/[\r\n]+/g, ' ') + '"');
+    $('#printArea').innerHTML = html;
+  }
+  function buildPrint() { renderPrint([current()]); }
+
+
+  /* ---------- 전체 이용인 인쇄 / PDF ---------- */
+  var printTitleSaved = null;
+  var printRestoreTimer = null;
+  function safeFilePart(s) { return String(s || '').replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, ' ').trim(); }
+  function allRecords() { return state.clients.slice(); }
+  function renderPrintAll() { renderPrint(allRecords()); }
+  function bulkTitle(recs) {
+    if (recs.length === 1) return '물리치료평가표_' + (safeFilePart(recs[0].name) || '이름미입력') + '_' + (recs[0].evalDate || todayStr());
+    return '물리치료평가표_전체_' + recs.length + '명_' + todayStr();
+  }
+  function restoreAfterPrint() {
+    if (printTitleSaved === null) return;
+    document.title = printTitleSaved; printTitleSaved = null;
+    clearTimeout(printRestoreTimer);
+  }
+  function preparePrintAll() {
+    saveNow();
+    var recs = allRecords();
+    renderPrint(recs);
+    if (printTitleSaved === null) printTitleSaved = document.title;
+    document.title = bulkTitle(recs);
+  }
+  function requestPrint() {
+    preparePrintAll();
+    setTimeout(function () {
+      window.print();
+      clearTimeout(printRestoreTimer);
+      printRestoreTimer = setTimeout(restoreAfterPrint, 60000);
+    }, 60);
   }
 
   /* ---------- events ---------- */
@@ -2394,7 +2508,7 @@ if (typeof globalThis !== 'undefined') {
         });
       }
       else if (act === 'exportHwpx') exportHwpx();
-      else if (act === 'print') { buildPrint(); setTimeout(function () { window.print(); }, 50); }
+      else if (act === 'print') { requestPrint(); }
       else if (act === 'backup') exportBackup();
       else if (act === 'restore') $('#importFile').click();
       else if (act === 'menu') openDrawer(!document.body.classList.contains('drawer-open'));
@@ -2435,7 +2549,8 @@ if (typeof globalThis !== 'undefined') {
       else if (act === 'kmbiClear') { r.kmbi.sel = [null, null, null, null, null, null, null, null, null, null]; for (var q = 0; q < 10; q++) refreshKmbiRow(q); updateLive(); afterChange(); }
       else if (act === 'facClear') { r.fac = ''; refreshChips('fac'); updateFacSel(); afterChange(); }
     });
-    window.addEventListener('beforeprint', buildPrint);
+    window.addEventListener('beforeprint', preparePrintAll);
+    window.addEventListener('afterprint', restoreAfterPrint);
     window.addEventListener('pagehide', function () { clearTimeout(saveTimer); saveNow(); });
   }
 
