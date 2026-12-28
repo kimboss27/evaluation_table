@@ -417,7 +417,7 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 </head>
 <body>
 <header class="topbar">
-  <button type="button" class="tbtn" id="menuBtn" data-act="menu" aria-label="이용인 목록 열기">☰</button>
+  <button type="button" class="tbtn" id="menuBtn" data-act="menu" aria-label="목록 열기">☰</button>
   <div class="brand"><span class="logo">PT</span><div class="bt"><h1>물리치료 평가표</h1><span class="cur" id="currentName"></span></div></div>
   <div class="topright">
     <span class="kmbiPill" title="K-MBI 합산점수"></span>
@@ -428,8 +428,8 @@ input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-
 </header>
 <div class="layout">
   <aside class="sidebar" id="sidebar">
-    <div class="sidehead"><h2>이용인 목록 <span class="count" id="clientCount"></span></h2><button type="button" id="drawerClose" data-act="closeDrawer" aria-label="닫기">✕</button></div>
-    <button type="button" class="btn primary block" data-act="new">+ 새 이용인</button>
+    <div class="sidehead"><h2>목록 <span class="count" id="clientCount"></span></h2><button type="button" id="drawerClose" data-act="closeDrawer" aria-label="닫기">✕</button></div>
+    <button type="button" class="btn primary block" data-act="new">+ 추가</button>
     <input type="search" class="search" id="searchBox" placeholder="이름·장애유형 검색" autocomplete="off">
     <ul class="clientlist" id="clientList"></ul>
     <div class="sidefoot">
@@ -1216,7 +1216,7 @@ if (typeof globalThis !== 'undefined') {
     var r = current();
     var h = '';
     // 기본 정보
-    h += '<section class="card" id="sec-info">' + sectionHead('01', '기본 정보', '', '<button type="button" class="quick ghost smalldef" data-act="saveDefaults" title="현재 입력된 평가자·기관명을 이 브라우저의 기본값으로 저장합니다. 새 이용인을 만들 때 자동으로 입력돼요.">기본값 저장</button>');
+    h += '<section class="card" id="sec-info">' + sectionHead('01', '기본 정보', '');
     h += '<div class="grid2">';
     h += '<label class="fld"><span>이름</span>' + inp('name', r.name, 'placeholder="예: 홍길동" autocomplete="off"') + '</label>';
     h += '<label class="fld"><span>생년월일 <small>(출생년도)</small></span><div class="row"><input type="text" data-path="birth" value="' + esc(r.birth) + '" placeholder="예: 1990-01-01" inputmode="numeric" maxlength="10" autocomplete="off"><span class="datepick-wrap" title="달력에서 선택"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><input type="date" class="datepick" data-datefor="birth" value="' + (/^\d{4}-\d{2}-\d{2}$/.test(r.birth) ? esc(r.birth) : '') + '" aria-label="생년월일 달력에서 선택"></span></div></label>';
@@ -1728,7 +1728,7 @@ if (typeof globalThis !== 'undefined') {
       var act = b.dataset.act;
       if (!act) return;
       if (act === 'switch') { state.currentId = b.dataset.id; saveNow(); renderList(); renderForm(); openDrawer(false); window.scrollTo(0, 0); }
-      else if (act === 'new') { var n = freshRecord(); state.clients.push(n); state.currentId = n.id; saveNow(); renderList(); renderForm(); openDrawer(false); window.scrollTo(0, 0); var ni = $('[data-path="name"]'); if (ni && window.innerWidth > 768) ni.focus(); toast('새 이용인을 추가했습니다'); }
+      else if (act === 'new') { var n = freshRecord(); state.clients.push(n); state.currentId = n.id; saveNow(); renderList(); renderForm(); openDrawer(false); window.scrollTo(0, 0); var ni = $('[data-path="name"]'); if (ni && window.innerWidth > 768) ni.focus(); toast('추가했습니다'); }
       else if (act === 'saveDefaults') { saveDeviceDefaults(); }
       else if (act === 'dup') {
         var src = state.clients.filter(function (c) { return c.id === b.dataset.id; })[0];
