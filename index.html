@@ -696,6 +696,26 @@ input[type=date]::-webkit-calendar-picker-indicator{margin-left:auto}
   .topright{gap:6px}
 }
 @media print{ .syncmodal,.syncbtn{display:none!important} }
+
+/* MAS 세부 항목 선택 */
+.maspickbtn.open{background:var(--teal);border-color:var(--teal);color:#fff}
+.maspicker{border:1px solid var(--teal-line);background:#f8fffe;border-radius:14px;padding:12px;margin:0 0 14px}
+.maspickhead{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--muted);margin-bottom:10px;word-break:keep-all}
+.maspickquick{display:flex;gap:6px;flex:none}
+.maspickgrp + .maspickgrp{margin-top:10px}
+.maspicktitle{font-weight:800;color:var(--navy);font-size:14px;margin-bottom:6px}
+.maspickjoints{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:8px}
+.maspickjoint{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:6px 8px;min-width:0}
+.maspickjointname{flex:none;width:74px;font-weight:800;color:var(--slate);font-size:13.5px}
+.maspickchips{display:flex;flex-wrap:wrap;gap:5px;min-width:0}
+.masmotion{min-height:38px;min-width:52px;padding:4px 10px;border-radius:10px;border:1.5px solid #cbd5e1;background:#f8fafc;color:#64748b;font-weight:700;font-size:13.5px}
+.masmotion.on{background:var(--teal);border-color:var(--teal);color:#fff}
+.masempty{margin:0 0 10px;padding:12px 14px;border-radius:12px;background:#f8fafc;border:1px dashed #cbd5e1;color:var(--muted);font-size:13.5px;word-break:keep-all}
+@media (max-width: 768px){
+  .maspickjoints{grid-template-columns:1fr}
+  .masmotion{min-height:42px;font-size:14.5px}
+  #sec-mas .stools{width:100%}
+}
 </style>
 </head>
 <body>
@@ -808,8 +828,64 @@ var KMBI_ROWS = [
   { name: '휠체어/보행', en: 'ambulation / wheelchair', walk: [0, 3, 8, 12, 15], chair: [0, 1, 3, 4, 5] },
   { name: '의자/침대 이동', en: 'chair/bed transfers', scores: [0, 3, 8, 12, 15] }
 ];
-var MAS_UE = [['SHOULDER', 'Abd.'], ['ELBOW', 'Ext.'], ['Forearm', 'Sup.'], ['WRIST', 'Ext.'], ['FINGER', 'Ext.']];
-var MAS_LE = [['HIP', 'Abd.'], ['KNEE', 'Ext.'], ['ANKLE', 'D/F']];
+/* MAS 세부 동작 전체 목록 (key는 저장·동기화에 쓰이는 고정 식별자) */
+var MAS_UE_ALL = [
+  { key: 'sh_flex', joint: 'SHOULDER', motion: 'Flex.', def: false },
+  { key: 'sh_ext', joint: 'SHOULDER', motion: 'Ext.', def: false },
+  { key: 'sh_abd', joint: 'SHOULDER', motion: 'Abd.', def: true },
+  { key: 'sh_add', joint: 'SHOULDER', motion: 'Add.', def: false },
+  { key: 'el_flex', joint: 'ELBOW', motion: 'Flex.', def: false },
+  { key: 'el_ext', joint: 'ELBOW', motion: 'Ext.', def: true },
+  { key: 'fa_sup', joint: 'Forearm', motion: 'Sup.', def: true },
+  { key: 'fa_pron', joint: 'Forearm', motion: 'Pron.', def: false },
+  { key: 'wr_flex', joint: 'WRIST', motion: 'Flex.', def: false },
+  { key: 'wr_ext', joint: 'WRIST', motion: 'Ext.', def: true },
+  { key: 'fi_flex', joint: 'FINGER', motion: 'Flex.', def: false },
+  { key: 'fi_ext', joint: 'FINGER', motion: 'Ext.', def: true }
+];
+var MAS_LE_ALL = [
+  { key: 'hip_flex', joint: 'HIP', motion: 'Flex.', def: false },
+  { key: 'hip_ext', joint: 'HIP', motion: 'Ext.', def: false },
+  { key: 'hip_abd', joint: 'HIP', motion: 'Abd.', def: true },
+  { key: 'hip_add', joint: 'HIP', motion: 'Add.', def: false },
+  { key: 'kn_flex', joint: 'KNEE', motion: 'Flex.', def: false },
+  { key: 'kn_ext', joint: 'KNEE', motion: 'Ext.', def: true },
+  { key: 'an_df', joint: 'ANKLE', motion: 'D/F', def: true },
+  { key: 'an_pf', joint: 'ANKLE', motion: 'P/F', def: false }
+];
+var MAS_UE = MAS_UE_ALL.filter(function (x) { return x.def; }).map(function (x) { return [x.joint, x.motion]; });
+var MAS_LE = MAS_LE_ALL.filter(function (x) { return x.def; }).map(function (x) { return [x.joint, x.motion]; });
+function masDefaultList(all) { return all.map(function (x) { return { key: x.key, on: !!x.def, r: '', l: '', c: '' }; }); }
+/* 이전 저장본(키 없는 5개/3개 배열)은 기본 동작 위치에 대응시키고, 새 형식은 key로 대응 */
+function normalizeMasList(all, arr) {
+  var out = masDefaultList(all);
+  if (!Array.isArray(arr)) return out;
+  var keyed = arr.some(function (m) { return m && typeof m === 'object' && m.key; });
+  if (keyed) {
+    var byKey = {};
+    arr.forEach(function (m) { if (m && m.key) byKey[m.key] = m; });
+    out.forEach(function (o) {
+      var m = byKey[o.key];
+      if (!m) return;
+      o.on = (m.on === undefined || m.on === null) ? !!all[out.indexOf(o)].def : m.on !== false;
+      o.r = m.r === undefined || m.r === null ? '' : m.r;
+      o.l = m.l === undefined || m.l === null ? '' : m.l;
+      o.c = m.c === undefined || m.c === null ? '' : m.c;
+    });
+  } else {
+    var di = 0;
+    all.forEach(function (x, i) {
+      if (!x.def) return;
+      var m = arr[di++] || {};
+      out[i].on = true;
+      out[i].r = m.r === undefined || m.r === null ? '' : m.r;
+      out[i].l = m.l === undefined || m.l === null ? '' : m.l;
+      out[i].c = m.c === undefined || m.c === null ? '' : m.c;
+    });
+  }
+  return out;
+}
+function masJoints(all) { var js = []; all.forEach(function (x) { if (js.indexOf(x.joint) < 0) js.push(x.joint); }); return js; }
 
 function kmbiScores(rowIdx, mode) {
   var r = KMBI_ROWS[rowIdx];
@@ -854,7 +930,7 @@ function newRecord() {
     name: '', birth: '', age: '', disability: '',
     evalDate: todayStr(), evaluator: DEFAULT_EVALUATOR, footer: DEFAULT_FOOTER,
     rom: { ueR: '', ueL: '', leR: '', leL: '' },
-    mas: { ue: MAS_UE.map(function () { return { r: '', l: '', c: '' }; }), le: MAS_LE.map(function () { return { r: '', l: '', c: '' }; }) },
+    mas: { ue: masDefaultList(MAS_UE_ALL), le: masDefaultList(MAS_LE_ALL) },
     mmt: { ueR: '', ueL: '', leR: '', leL: '' },
     gmfcs: '',
     fbg: { grade: '', desc: '' },
@@ -882,8 +958,8 @@ function normalizeRecord(r) {
   out.fbg = Object.assign({ grade: '', desc: '' }, r.fbg || {});
   out.amb = Object.assign(base.amb, r.amb || {});
   out.mas = { ue: base.mas.ue, le: base.mas.le };
-  if (r.mas && Array.isArray(r.mas.ue)) out.mas.ue = MAS_UE.map(function (_, i) { return Object.assign({ r: '', l: '', c: '' }, r.mas.ue[i] || {}); });
-  if (r.mas && Array.isArray(r.mas.le)) out.mas.le = MAS_LE.map(function (_, i) { return Object.assign({ r: '', l: '', c: '' }, r.mas.le[i] || {}); });
+  out.mas.ue = normalizeMasList(MAS_UE_ALL, r.mas && r.mas.ue);
+  out.mas.le = normalizeMasList(MAS_LE_ALL, r.mas && r.mas.le);
   var srcVas = (r.vas && Array.isArray(r.vas)) ? r.vas : [];
   out.vas = srcVas.map(function (v) {
     v = v || {};
@@ -1192,8 +1268,24 @@ function buildSectionXml(sectionXml, rec, hlMap) {
   }
   // MAS
   if (!secOff('mas')) {
-    rec.mas.ue.forEach(function (m, i) { d.setCellText(T.MAS_UE, 2, i + 1, m.r); d.setCellText(T.MAS_UE, 3, i + 1, m.l); d.setCellText(T.MAS_UE, 4, i + 1, m.c); });
-    rec.mas.le.forEach(function (m, i) { d.setCellText(T.MAS_LE, 2, i + 1, m.r); d.setCellText(T.MAS_LE, 3, i + 1, m.l); d.setCellText(T.MAS_LE, 4, i + 1, m.c); });
+    [[T.MAS_UE, MAS_UE_ALL, rec.mas.ue], [T.MAS_LE, MAS_LE_ALL, rec.mas.le]].forEach(function (grp) {
+      masJoints(grp[1]).forEach(function (joint, ji) {
+        var sel = [];
+        grp[1].forEach(function (x, i) { if (x.joint === joint && grp[2][i] && grp[2][i].on) sel.push({ x: x, m: grp[2][i] }); });
+        var row = ji + 1;
+        if (sel.length <= 1) {
+          d.setCellText(grp[0], 1, row, sel.length ? sel[0].x.motion : '');
+          d.setCellText(grp[0], 2, row, sel.length ? sel[0].m.r : '');
+          d.setCellText(grp[0], 3, row, sel.length ? sel[0].m.l : '');
+          d.setCellText(grp[0], 4, row, sel.length ? sel[0].m.c : '');
+        } else {
+          d.setCellLines(grp[0], 1, row, sel.map(function (s) { return s.x.motion; }));
+          d.setCellLines(grp[0], 2, row, sel.map(function (s) { return s.m.r; }));
+          d.setCellLines(grp[0], 3, row, sel.map(function (s) { return s.m.l; }));
+          d.setCellLines(grp[0], 4, row, sel.map(function (s) { return s.m.c; }));
+        }
+      });
+    });
   }
   // MMT
   if (!secOff('mmt')) {
@@ -1639,13 +1731,33 @@ if (typeof globalThis !== 'undefined') {
     h += '</div><p class="hint">버튼을 한 번 누르면 선택되고, 다시 누르면 해제됩니다. 저장되는 값은 양식과 같은 <b>Full-ROM / 경도의 ROM 제한 / 중도의 ROM 제한</b>입니다.</p></section>';
 
     // MAS
-    h += '<section class="card" id="sec-mas">' + sectionHead('03', '근육경직평가척도', 'MAS', '<button type="button" class="quick" data-act="masAllZero">전체 0</button><button type="button" class="quick ghost" data-act="masClear">비우기</button>');
-    [['ue', 'U/E', '상지', MAS_UE], ['le', 'L/E', '하지', MAS_LE]].forEach(function (g) {
+    var masOnCount = r.mas.ue.concat(r.mas.le).filter(function (m) { return m.on; }).length;
+    h += '<section class="card" id="sec-mas">' + sectionHead('03', '근육경직평가척도', 'MAS', '<button type="button" class="quick maspickbtn' + (masPickerOpen ? ' open' : '') + '" data-act="masPickToggle" aria-expanded="' + masPickerOpen + '" aria-controls="masPicker">세부 항목 선택 <span class="maspickcount">(' + masOnCount + '/20)</span></button><button type="button" class="quick" data-act="masAllZero">전체 0</button><button type="button" class="quick ghost" data-act="masClear">비우기</button>');
+    h += '<div class="maspicker" id="masPicker"' + (masPickerOpen ? '' : ' hidden') + '><div class="maspickhead"><span>평가할 동작을 선택하세요. 끈 동작의 입력값은 다시 켜면 그대로 돌아옵니다.</span><span class="maspickquick"><button type="button" class="quick" data-act="masPickDefault">기본 항목</button><button type="button" class="quick" data-act="masPickAll">전체 선택</button></span></div>';
+    [['ue', '상지 (U/E)', MAS_UE_ALL], ['le', '하지 (L/E)', MAS_LE_ALL]].forEach(function (g) {
+      h += '<div class="maspickgrp"><div class="maspicktitle">' + g[1] + '</div><div class="maspickjoints">';
+      masJoints(g[2]).forEach(function (joint) {
+        h += '<div class="maspickjoint"><span class="maspickjointname">' + joint + '</span><span class="maspickchips">';
+        g[2].forEach(function (x, i) {
+          if (x.joint !== joint) return;
+          var on = !!r.mas[g[0]][i].on;
+          h += '<button type="button" class="masmotion' + (on ? ' on' : '') + '" data-masmotion="' + g[0] + '.' + i + '" aria-pressed="' + on + '">' + x.motion + '</button>';
+        });
+        h += '</span></div>';
+      });
+      h += '</div></div>';
+    });
+    h += '</div>';
+    var masAny = false;
+    [['ue', 'U/E', '상지', MAS_UE_ALL], ['le', 'L/E', '하지', MAS_LE_ALL]].forEach(function (g) {
+      if (!r.mas[g[0]].some(function (m) { return m.on; })) return;
+      masAny = true;
       h += '<div class="masgroup" data-grp="' + g[1] + '" data-grpko="' + g[2] + ' (' + g[1] + ')"><div class="mashead"><span class="grp">' + g[1] + '</span><span>R (우측)</span><span>L (좌측)</span><span>comment</span></div>';
       g[3].forEach(function (row, i) {
         var m = r.mas[g[0]][i];
+        if (!m.on) return;
         var base = 'mas.' + g[0] + '.' + i + '.';
-        h += '<div class="masrow' + (m.r !== '' && m.l !== '' ? ' done' : '') + '" data-masrow="' + g[0] + '.' + i + '"><div class="muscle"><b>' + row[0] + '</b><small>' + row[1] + '</small><span class="massum" data-massum="' + g[0] + '.' + i + '">' + masSummary(m) + '</span></div>';
+        h += '<div class="masrow' + (m.r !== '' && m.l !== '' ? ' done' : '') + '" data-masrow="' + g[0] + '.' + i + '"><div class="muscle"><b>' + row.joint + '</b><small>' + row.motion + '</small><span class="massum" data-massum="' + g[0] + '.' + i + '">' + masSummary(m) + '</span></div>';
         h += '<div class="mascell"><span class="mlabel">R</span>' + seg(base + 'r', MAS_OPTS, m.r, null, 'mas') + '</div>';
         h += '<div class="mascell"><span class="mlabel">L</span>' + seg(base + 'l', MAS_OPTS, m.l, null, 'mas') + '</div>';
         h += '<div class="mascomment"><span class="mlabel">comment</span>' + inp(base + 'c', m.c, 'placeholder="comment"') + '</div>';
@@ -1653,6 +1765,7 @@ if (typeof globalThis !== 'undefined') {
       });
       h += '</div>';
     });
+    if (!masAny) h += '<p class="masempty">선택된 MAS 동작이 없습니다. <b>세부 항목 선택</b>에서 평가할 동작을 켜 주세요.</p>';
     h += '<p class="hint">등급 버튼(0, 1, 1+, 2, 3, 4)을 눌러 선택하고, 같은 버튼을 다시 누르면 해제됩니다.</p></section>';
 
     // MMT
@@ -1816,7 +1929,7 @@ if (typeof globalThis !== 'undefined') {
   var NAV = [
     ['sec-info', function (r) { return !!(r.name.trim() && r.birth.trim()); }],
     ['sec-rom', function (r) { return !!(r.rom.ueR && r.rom.ueL && r.rom.leR && r.rom.leL); }],
-    ['sec-mas', function (r) { return r.mas.ue.concat(r.mas.le).every(function (m) { return m.r !== '' && m.l !== ''; }); }],
+    ['sec-mas', function (r) { var on = r.mas.ue.concat(r.mas.le).filter(function (m) { return m.on; }); return on.length > 0 && on.every(function (m) { return m.r !== '' && m.l !== ''; }); }],
     ['sec-mmt', function (r) { return !!(r.mmt.ueR && r.mmt.ueL && r.mmt.leR && r.mmt.leL); }],
     ['sec-gmfcs', function (r) { return !!(r.gmfcs && r.fbg.grade); }],
     ['sec-vas', function (r) { return !r.vasHasPain || r.vas.some(function (v) { return v.score !== null && v.score !== ''; }); }],
@@ -1884,6 +1997,12 @@ if (typeof globalThis !== 'undefined') {
   }
   function getPath(obj, path) { return path.split('.').reduce(function (o, k) { return o[k]; }, obj); }
 
+  var masPickerOpen = false;
+  function rerenderMas() {
+    var y = window.scrollY;
+    renderForm();
+    window.scrollTo(0, y);
+  }
   function masSummary(m) {
     return '<span class="ms' + (m.r !== '' ? ' on' : '') + '">R ' + (m.r !== '' ? esc(m.r) : '-') + '</span><span class="ms' + (m.l !== '' ? ' on' : '') + '">L ' + (m.l !== '' ? esc(m.l) : '-') + '</span>';
   }
@@ -2030,9 +2149,10 @@ if (typeof globalThis !== 'undefined') {
     if (S('rom')) L += '<div class="psub">관절가동범위 <i>ROM</i></div><table class="pt rom"><colgroup><col style="width:18%"><col style="width:41%"><col style="width:41%"></colgroup><tr><th></th><th>R</th><th>L</th></tr><tr><th>U/E</th>' + sel2(r.rom.ueR, r.rom.ueL) + '</tr><tr><th>L/E</th>' + sel2(r.rom.leR, r.rom.leL) + '</tr></table>';
     if (S('mas')) {
     L += '<div class="psub">근육경직평가척도 <i>MAS</i></div>';
-    [['ue', 'U/E', MAS_UE], ['le', 'L/E', MAS_LE]].forEach(function (g) {
+    [['ue', 'U/E', MAS_UE_ALL], ['le', 'L/E', MAS_LE_ALL]].forEach(function (g) {
+      if (!r.mas[g[0]].some(function (m) { return m.on; })) return;
       L += '<table class="pt mas"><colgroup><col style="width:24%"><col style="width:14%"><col style="width:13%"><col style="width:13%"><col style="width:36%"></colgroup><tr><th colspan="2">' + g[1] + '</th><th>R</th><th>L</th><th>comment</th></tr>';
-      g[2].forEach(function (row, i) { var m = r.mas[g[0]][i]; L += '<tr><th>' + row[0] + '</th><th>' + row[1] + '</th><td>' + v(m.r) + '</td><td>' + v(m.l) + '</td><td>' + v(m.c) + '</td></tr>'; });
+      g[2].forEach(function (row, i) { var m = r.mas[g[0]][i]; if (!m.on) return; L += '<tr><th>' + row.joint + '</th><th>' + row.motion + '</th><td>' + v(m.r) + '</td><td>' + v(m.l) + '</td><td>' + v(m.c) + '</td></tr>'; });
       L += '</table>';
     });
     }
@@ -2240,6 +2360,13 @@ if (typeof globalThis !== 'undefined') {
         if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' });
         return;
       }
+      if (b.dataset.masmotion) {
+        var mp = b.dataset.masmotion.split('.');
+        var mi = r.mas[mp[0]][Number(mp[1])];
+        mi.on = !mi.on;
+        rerenderMas(); afterChange();
+        return;
+      }
       var act = b.dataset.act;
       if (!act) return;
       if (act === 'switch') { state.currentId = b.dataset.id; saveNow(); renderList(); renderForm(); openDrawer(false); window.scrollTo(0, 0); }
@@ -2276,8 +2403,15 @@ if (typeof globalThis !== 'undefined') {
       else if (act === 'resetFbg') { r.fbg.desc = fbgAutoText(r.fbg.grade); var fd = $('[data-path="fbg.desc"]'); if (fd) fd.value = r.fbg.desc; afterChange(); }
       else if (act === 'romAllFull') { ['ueR', 'ueL', 'leR', 'leL'].forEach(function (k) { r.rom[k] = 'Full-ROM'; refreshSeg('rom.' + k); }); afterChange(); toast('ROM을 모두 Full-ROM으로 채웠습니다'); }
       else if (act === 'romClear') { ['ueR', 'ueL', 'leR', 'leL'].forEach(function (k) { r.rom[k] = ''; refreshSeg('rom.' + k); }); afterChange(); }
-      else if (act === 'masAllZero') { ['ue', 'le'].forEach(function (g) { r.mas[g].forEach(function (m, i) { m.r = '0'; m.l = '0'; refreshSeg('mas.' + g + '.' + i + '.r'); refreshSeg('mas.' + g + '.' + i + '.l'); }); }); afterChange(); toast('MAS를 모두 0으로 채웠습니다'); }
-      else if (act === 'masClear') { ['ue', 'le'].forEach(function (g) { r.mas[g].forEach(function (m, i) { m.r = ''; m.l = ''; refreshSeg('mas.' + g + '.' + i + '.r'); refreshSeg('mas.' + g + '.' + i + '.l'); }); }); afterChange(); }
+      else if (act === 'masPickToggle') { masPickerOpen = !masPickerOpen; renderForm(); return; }
+      else if (act === 'masPickDefault' || act === 'masPickAll') {
+        var allOn = act === 'masPickAll';
+        [['ue', MAS_UE_ALL], ['le', MAS_LE_ALL]].forEach(function (g) { r.mas[g[0]].forEach(function (m, i) { m.on = allOn ? true : !!g[1][i].def; }); });
+        rerenderMas(); afterChange();
+        return;
+      }
+      else if (act === 'masAllZero') { ['ue', 'le'].forEach(function (g) { r.mas[g].forEach(function (m, i) { if (!m.on) return; m.r = '0'; m.l = '0'; refreshSeg('mas.' + g + '.' + i + '.r'); refreshSeg('mas.' + g + '.' + i + '.l'); }); }); afterChange(); toast('MAS를 모두 0으로 채웠습니다'); }
+      else if (act === 'masClear') { ['ue', 'le'].forEach(function (g) { r.mas[g].forEach(function (m, i) { if (!m.on) return; m.r = ''; m.l = ''; refreshSeg('mas.' + g + '.' + i + '.r'); refreshSeg('mas.' + g + '.' + i + '.l'); }); }); afterChange(); }
       else if (act === 'mmtAllNormal') { ['ueR', 'ueL', 'leR', 'leL'].forEach(function (k) { r.mmt[k] = 'Normal (5)'; var s = $('[data-path="mmt.' + k + '"]'); if (s) { s.value = 'Normal (5)'; s.classList.add('filled'); } }); afterChange(); toast('MMT를 모두 Normal (5)로 채웠습니다'); }
       else if (act === 'mmtCopyRL') { ['ue', 'le'].forEach(function (g) { r.mmt[g + 'L'] = r.mmt[g + 'R']; var s = $('[data-path="mmt.' + g + 'L"]'); if (s) { s.value = r.mmt[g + 'L']; s.classList.toggle('filled', !!s.value); } }); afterChange(); toast('R 값을 L에 복사했습니다'); }
       else if (act === 'resetForm') {
@@ -2426,6 +2560,8 @@ if (typeof globalThis !== 'undefined') {
     var mas = c.mas || {};
     var anyMas = ['ue', 'le'].some(function (g) { return (mas[g] || []).some(function (m) { return m && (m.r || m.l || m.c); }); });
     if (anyMas) return false;
+    var masSelChanged = [['ue', MAS_UE_ALL], ['le', MAS_LE_ALL]].some(function (g) { return (mas[g[0]] || []).some(function (m, i) { return m && m.on !== undefined && !!m.on !== !!(g[1][i] && g[1][i].def); }); });
+    if (masSelChanged) return false;
     if (c.sections && SECTION_KEYS.some(function (k) { return c.sections[k] === false; })) return false;
     return true;
   }
