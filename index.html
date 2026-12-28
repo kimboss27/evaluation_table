@@ -106,11 +106,11 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .step{flex:none;font-size:12px;font-weight:800;letter-spacing:.5px;color:var(--teal-700);background:var(--teal-soft);border:1px solid var(--teal-line);border-radius:8px;padding:3px 7px}
 .stitle i{font-style:normal;font-weight:500;color:var(--muted);font-size:14px;margin-left:2px}
 .stools{display:flex;gap:6px;flex-wrap:wrap}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.fld{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:14px;color:var(--slate)}
+.grid1{display:grid;grid-template-columns:1fr;gap:14px}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.fld{display:flex;flex-direction:column;gap:6px;font-weight:600;font-size:14px;color:var(--slate);min-width:0} /* 모바일: 날짜 입력 등 고유 최소폭 때문에 그리드 칸이 화면보다 넓어지는 것 방지 */
 .fld small{font-weight:400;color:var(--muted);font-size:12px}
 .fld.full{grid-column:1/-1}
-.fld input,.fld textarea,.vashead input,.mascomment input,.chips .aidinput{width:100%;min-height:46px;border:1px solid #cbd5e1;border-radius:12px;padding:8px 12px;background:#fff;transition:border-color .15s, box-shadow .15s}
+.fld input,.fld textarea,.vashead .vaslabel{flex:1;min-width:0;font-size:14px;font-weight:700;color:var(--ink)}.vashead input,.mascomment input,.chips .aidinput{width:100%;min-height:46px;border:1px solid #cbd5e1;border-radius:12px;padding:8px 12px;background:#fff;transition:border-color .15s, box-shadow .15s}
 .fld textarea{resize:vertical;line-height:1.55}
 .fld input:focus,.fld textarea:focus,.vashead input:focus,.mascomment input:focus,.chips .aidinput:focus{outline:none;border-color:var(--teal-600);box-shadow:0 0 0 3px rgba(13,148,136,.15)}
 .row{display:flex;gap:6px;align-items:center}
@@ -402,6 +402,13 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 
 @media print{.bottombar,.modal{display:none!important}}
 
+
+/* 기본값 저장: 섹션 헤더 우측 소형 버튼 */
+.quick.smalldef{min-height:32px;padding:3px 11px;font-size:12.5px;font-weight:600}
+/* 텍스트 입력의 브라우저 기본 장식(datalist 화살표, 검색 취소 버튼, 숫자 스피너) 숨김 */
+input[list]::-webkit-calendar-picker-indicator{display:none!important}
+input[type=search]::-webkit-search-cancel-button,input[type=search]::-webkit-search-decoration{-webkit-appearance:none;appearance:none}
+input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 </style>
 </head>
 <body>
@@ -453,7 +460,7 @@ var HWPX_ASSETS = {"mimetype": "YXBwbGljYXRpb24vaHdwK3ppcA==", "version.xml": "P
 
 /* ===================== 기본 데이터 / 상수 ===================== */
 var APP_KEY = 'ptChartAuto.v1';
-var DEFAULT_EVALUATOR = '';
+var DEFAULT_EVALUATOR = '물리치료사 유그린';
 var DEFAULT_FOOTER = '';
 
 var ROM_OPTS = ['Full-ROM', '경도의 ROM 제한', '중도의 ROM 제한'];
@@ -658,6 +665,7 @@ function cellParagraphs(xml, cell) {
   return { sub: sub, paras: directChildren(xml, 'hp:p', sub.openEnd, sub.closeStart) };
 }
 function setParagraphText(pXml, text, charPr) {
+  pXml = pXml.replace(/<hp:linesegarray>[\s\S]*?<\/hp:linesegarray>/g, '');
   // pXml: full <hp:p ...>...</hp:p>
   var openEnd = pXml.indexOf('>') + 1;
   var closeStart = pXml.lastIndexOf('</hp:p>');
@@ -727,12 +735,15 @@ HwpxDoc.prototype.setCellLines = function (tableId, col, row, lines, opts) {
   if (!paras.length) throw new Error('문단 없음');
   lines = lines.map(function (s) { return String(s === undefined || s === null ? '' : s); });
   var newParas = [];
-  var count = Math.max(paras.length, lines.length);
+  // 내용보다 많은 빈 문단이 남으면 글머리표/번호(-, 1.) 스타일 셀에서 빈 기호가 찍히므로 남는 문단은 제거 (최소 1개 유지)
+  var count = Math.max(1, lines.length);
   for (var i = 0; i < count; i++) {
     var src = i < paras.length ? this.xml.slice(paras[i].start, paras[i].end) : this.xml.slice(paras[paras.length - 1].start, paras[paras.length - 1].end);
     var txt = i < lines.length ? lines[i] : '';
     var p = setParagraphText(src, txt, opts.charPr);
     if (opts.bold && txt) p = setParagraphCharPr(p, opts.boldCharPr || '17');
+    // 빈 문단에 글머리표(23: '-')/번호(25, 26: '1.') 스타일이 남아 있으면 빈 기호만 찍히므로 일반 문단(24)으로 바꿈
+    if (!txt.trim()) p = p.replace(/^(<hp:p\b[^>]*\sparaPrIDRef=")(23|25|26)(")/, '$1' + '24' + '$3');
     newParas.push(p);
   }
   this.queue(paras[0].start, paras[paras.length - 1].end, newParas.join(''));
@@ -811,6 +822,9 @@ function headerNameLine(rec) {
   if (String(rec.age).trim()) parts.push(String(rec.age).trim() + '세');
   return parts.join('  ');
 }
+function stripListMarkers(lines) {
+  return lines.map(function (ln) { return String(ln).replace(/^\s*(?:\d{1,2}\s*[.)]|[-•·*])\s+/, ''); });
+}
 function splitLines(s) { return String(s || '').replace(/\r\n?/g, '\n').split('\n'); }
 
 function buildSectionXml(sectionXml, rec, hlMap) {
@@ -838,7 +852,7 @@ function buildSectionXml(sectionXml, rec, hlMap) {
   d.setCellText(T.FBG, 0, 0, rec.fbg.grade);
   var desc = String(rec.fbg.desc || '');
   if (!desc.trim() && !rec.fbg.grade) d.setCellLines(T.FBG, 0, 1, ['Static : ', 'Dynamic : ']);
-  else d.setCellLines(T.FBG, 0, 1, splitLines(desc));
+  else d.setCellLines(T.FBG, 0, 1, splitLines(desc).map(function (ln) { return ln.replace(/^\s*[-•·]\s*/, ''); }));
   // VAS
   rec.vas.forEach(function (v, i) {
     var row = i + 1;
@@ -869,8 +883,9 @@ function buildSectionXml(sectionXml, rec, hlMap) {
     for (var cc = 0; cc < 3; cc++) hl(T.FAC, cc, fr);
   }
   // Problem list & Plan
-  d.setCellLines(T.PROBLEM, 0, 1, splitLines(rec.problem));
-  d.setCellLines(T.PLAN, 0, 1, splitLines(rec.plan));
+  // Problem list/Plan 문단은 번호(1. 2. ...) 스타일이라, 사용자가 직접 적은 앞머리 번호/기호는 제거해 '1. 1.' 중복을 막음
+  d.setCellLines(T.PROBLEM, 0, 1, stripListMarkers(splitLines(rec.problem)));
+  d.setCellLines(T.PLAN, 0, 1, stripListMarkers(splitLines(rec.plan)));
   var out = d.apply();
   // 바닥글 (기관명)
   if (rec.footer !== undefined) {
@@ -882,6 +897,9 @@ function buildSectionXml(sectionXml, rec, hlMap) {
       out = out.slice(0, fi) + nseg + out.slice(fe);
     }
   }
+  // 줄 배치 캐시(linesegarray)는 원본 내용 기준이라, 내용이 바뀌거나 표가 늘어나면 한글에서 겹침/잘림을 유발할 수 있음.
+  // 선택 요소이므로 모두 제거하면 한글이 열 때 배치를 새로 계산함. (secPr/colPr 는 hp:run 안에 있어 영향 없음)
+  out = out.replace(/<hp:linesegarray>[\s\S]*?<\/hp:linesegarray>/g, '').replace(/<hp:linesegarray\s*\/>/g, '');
   return out;
 }
 
@@ -1056,13 +1074,13 @@ if (typeof globalThis !== 'undefined') {
   }
   /* ---------- 기기별 기본값 (평가자 / 기관명) : 이 브라우저 localStorage에만 저장 ---------- */
   var DEFAULTS_KEY = 'ptChartAuto.defaults.v1';
-  var deviceDefaults = { evaluator: '', footer: '' };
+  var deviceDefaults = { evaluator: DEFAULT_EVALUATOR, footer: DEFAULT_FOOTER };
   function loadDefaults() {
     try {
       var raw = localStorage.getItem(DEFAULTS_KEY);
       if (raw) {
         var o = JSON.parse(raw);
-        deviceDefaults.evaluator = String((o && o.evaluator) || '');
+        deviceDefaults.evaluator = (o && o.evaluator !== undefined) ? String(o.evaluator) : DEFAULT_EVALUATOR;
         deviceDefaults.footer = String((o && o.footer) || '');
       }
     } catch (e) { /* ignore */ }
@@ -1087,8 +1105,6 @@ if (typeof globalThis !== 'undefined') {
     } catch (e) {
       toast('기본값을 저장하지 못했어요 (브라우저 저장소 사용 불가)', 'bad');
     }
-    var hint = $('#defaultsHint');
-    if (hint) hint.textContent = defaultsHintText();
   }
 
   function current() { return state.clients.filter(function (c) { return c.id === state.currentId; })[0]; }
@@ -1189,16 +1205,15 @@ if (typeof globalThis !== 'undefined') {
     var r = current();
     var h = '';
     // 기본 정보
-    h += '<section class="card" id="sec-info">' + sectionHead('01', '기본 정보');
+    h += '<section class="card" id="sec-info">' + sectionHead('01', '기본 정보', '', '<button type="button" class="quick ghost smalldef" data-act="saveDefaults" title="현재 입력된 평가자·기관명을 이 브라우저의 기본값으로 저장합니다. 새 이용인을 만들 때 자동으로 입력돼요.">기본값 저장</button>');
     h += '<div class="grid2">';
     h += '<label class="fld"><span>이름</span>' + inp('name', r.name, 'placeholder="예: 홍길동" autocomplete="off"') + '</label>';
-    h += '<label class="fld"><span>생년월일 <small>(출생년도)</small></span><div class="row"><input type="text" data-path="birth" value="' + esc(r.birth) + '" placeholder="예: 1990-01-01" inputmode="numeric" autocomplete="off"><span class="datepick-wrap" title="달력에서 선택"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><input type="date" class="datepick" data-datefor="birth" value="' + (/^\d{4}-\d{2}-\d{2}$/.test(r.birth) ? esc(r.birth) : '') + '" aria-label="생년월일 달력에서 선택"></span></div></label>';
+    h += '<label class="fld"><span>생년월일 <small>(출생년도)</small></span><div class="row"><input type="text" data-path="birth" value="' + esc(r.birth) + '" placeholder="예: 1990-01-01" inputmode="numeric" maxlength="10" autocomplete="off"><span class="datepick-wrap" title="달력에서 선택"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><input type="date" class="datepick" data-datefor="birth" value="' + (/^\d{4}-\d{2}-\d{2}$/.test(r.birth) ? esc(r.birth) : '') + '" aria-label="생년월일 달력에서 선택"></span></div></label>';
     h += '<label class="fld"><span>나이 <small>생년월일·평가일로 자동 계산, 수정 가능</small></span><div class="row"><input type="text" data-path="age" value="' + esc(r.age) + '" inputmode="numeric" placeholder="예: 25"><span class="unit">세</span><button type="button" class="btn small" data-act="recalcAge">다시 계산</button></div></label>';
-    h += '<label class="fld"><span>장애유형</span>' + inp('disability', r.disability, 'placeholder="예: 뇌병변 장애" list="disabilityList" autocomplete="off"') + '<datalist id="disabilityList"><option value="뇌병변 장애"><option value="지체 장애"><option value="지적 장애"><option value="자폐성 장애"></datalist></label>';
+    h += '<label class="fld"><span>장애유형</span>' + inp('disability', r.disability, 'placeholder="예: 뇌병변 장애" autocomplete="off"') + '</label>';
     h += '<label class="fld"><span>평가일</span><input type="date" data-path="evalDate" value="' + esc(r.evalDate) + '"></label>';
     h += '<label class="fld"><span>평가자</span>' + inp('evaluator', r.evaluator, 'placeholder="예: 물리치료사 OOO" autocomplete="off"') + '</label>';
     h += '<label class="fld full"><span>하단 기관명 <small>(바닥글)</small></span>' + inp('footer', r.footer, 'placeholder="예: 기관명 입력" autocomplete="off"') + '</label>';
-    h += '<div class="defaultsbar"><button type="button" class="quick" data-act="saveDefaults">현재 평가자·기관명을 기본값으로 저장</button><span class="defaultsHint" id="defaultsHint">' + esc(defaultsHintText()) + '</span></div>';
     h += '</div></section>';
 
     // ROM
@@ -1262,7 +1277,7 @@ if (typeof globalThis !== 'undefined') {
     h += '<div class="vas">';
     r.vas.forEach(function (v, i) {
       var has = v.score !== null && v.score !== '';
-      h += '<div class="vasrow"><div class="vashead"><span class="num">' + (i + 1) + '</span>' + inp('vas.' + i + '.item', v.item, 'placeholder="항목" aria-label="VAS 항목"') + '<span class="vasscore' + (has ? ' has ' + vasClass(Number(v.score)) : '') + '">' + (has ? v.score + '점' : '미선택') + '</span></div><div class="vasbtns">';
+      h += '<div class="vasrow"><div class="vashead"><span class="num">' + (i + 1) + '</span>' + '<span class="vaslabel">' + esc(v.item) + '</span>' + '<span class="vasscore' + (has ? ' has ' + vasClass(Number(v.score)) : '') + '">' + (has ? v.score + '점' : '미선택') + '</span></div><div class="vasbtns">';
       for (var s = 0; s <= 10; s++) {
         var on = has && Number(v.score) === s;
         h += '<button type="button" class="vasbtn ' + vasClass(s) + (on ? ' on' : '') + '" data-vas="' + i + '" data-score="' + s + '" aria-pressed="' + on + '">' + s + '</button>';
@@ -1274,7 +1289,7 @@ if (typeof globalThis !== 'undefined') {
     // 이동
     h += '<section class="card" id="sec-amb">' + sectionHead('08', '이동', 'Ambulation');
     h += '<div class="grid2">';
-    h += '<div class="fld"><span>보장구 사용 유/무</span><div class="chips"><button type="button" class="chip' + (r.amb.aid === 'O' ? ' on' : '') + '" data-chip="amb.aid" data-val="O">O</button><button type="button" class="chip' + (r.amb.aid === 'X' ? ' on' : '') + '" data-chip="amb.aid" data-val="X">X</button>' + inp('amb.aid', r.amb.aid, 'placeholder="직접 입력" class="aidinput"') + '</div></div>';
+    h += '<div class="fld"><span>보장구 사용 유/무</span><div class="chips"><button type="button" class="chip' + (r.amb.aid === 'O' ? ' on' : '') + '" data-chip="amb.aid" data-val="O">O</button><button type="button" class="chip' + (r.amb.aid === 'X' ? ' on' : '') + '" data-chip="amb.aid" data-val="X">X</button>' + '</div></div>';
     h += '<label class="fld full"><span>종류 및 빈도 <small>직접 작성</small></span>' + ta('amb.detail', r.amb.detail, 'rows="3" placeholder="예: 보장구 종류 - 사용 빈도"') + '</label>';
     h += '</div></section>';
 
@@ -1310,7 +1325,7 @@ if (typeof globalThis !== 'undefined') {
 
     // Problem & Plan
     h += '<section class="card" id="sec-plan">' + sectionHead('11', 'Problem list &amp; Plan', '소견·계획');
-    h += '<div class="grid2">';
+    h += '<div class="grid1">';
     h += '<label class="fld"><span>Problem list</span>' + ta('problem', r.problem, 'rows="5" placeholder="문제점을 입력하세요"') + '</label>';
     h += '<label class="fld"><span>Plan</span>' + ta('plan', r.plan, 'rows="5" placeholder="치료 계획을 입력하세요"') + '</label>';
     h += '</div></section>';
@@ -1592,6 +1607,12 @@ if (typeof globalThis !== 'undefined') {
       var path = t.getAttribute && t.getAttribute('data-path');
       if (!path) return;
       var r = current();
+      if (path === 'birth') {
+        var digits = t.value.replace(/\D/g, '').slice(0, 8);
+        var fmt = digits.length > 6 ? digits.slice(0, 4) + '-' + digits.slice(4, 6) + '-' + digits.slice(6)
+          : digits.length > 4 ? digits.slice(0, 4) + '-' + digits.slice(4) : digits;
+        if (t.value !== fmt) t.value = fmt;
+      }
       setPath(r, path, t.value);
       if (path === 'birth' || path === 'evalDate') {
         var a = calcAge(r.birth, r.evalDate);
