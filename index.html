@@ -803,6 +803,13 @@ input[type=date]::-webkit-calendar-picker-indicator{margin-left:auto}
   .mmtref-tbl th:nth-child(1),.mmtref-tbl td:nth-child(1){width:64px}
   .mmtref-tbl th:nth-child(2),.mmtref-tbl td:nth-child(2){width:40px}
 }
+
+.tbtn.savebtn{border-color:#99f6e4;background:#f0fdfa;color:var(--teal-700);font-weight:700;white-space:nowrap}
+.tbtn.savebtn:hover{background:#ccfbf1;border-color:var(--teal)}
+.tbtn.savebtn.busy{opacity:.7;pointer-events:none}
+@media (max-width:768px){
+  .tbtn.savebtn{padding:0 10px;font-size:12.5px}
+}
 </style>
 </head>
 <body>
@@ -813,6 +820,7 @@ input[type=date]::-webkit-calendar-picker-indicator{margin-left:auto}
     <span class="kmbiPill" title="K-MBI 합산점수"></span>
     <span class="saveStatus" id="saveStatus"><span class="sdot"></span><span class="stxt"></span></span>
     <button type="button" class="tbtn syncbtn" id="syncBtn" data-state="off" title="동기화 · 미연결" aria-label="동기화 · 미연결"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19a4.5 4.5 0 0 0 .5-8.97A6 6 0 0 0 6.34 8.5 4.5 4.5 0 0 0 7 19z"/></svg><span class="synclabel">동기화</span><span class="syncdot" aria-hidden="true"></span></button>
+    <button type="button" class="tbtn savebtn" id="saveSyncBtn" title="지금 바로 저장하고 동기화합니다">저장</button>
     <button type="button" class="tbtn hide-m" data-act="print" title="목록의 모든 이용인 평가표를 인쇄 / PDF로 저장">전체 인쇄/PDF</button>
     <button type="button" class="tbtn primary top-export" data-act="exportHwpx" title="목록의 모든 이용인 평가표를 하나의 HWPX 파일로 저장">전체 HWPX 저장</button>
   </div>
@@ -3188,6 +3196,22 @@ if (typeof globalThis !== 'undefined') {
   function bindSync() {
     var btn = $('#syncBtn');
     if (btn) btn.addEventListener('click', openSyncModal);
+    var sbtn = $('#saveSyncBtn');
+    if (sbtn) sbtn.addEventListener('click', function () {
+      clearTimeout(saveTimer);
+      var c = current(); if (c) c.updatedAt = Date.now();
+      saveNow();
+      if (gh.token) {
+        sbtn.classList.add('busy');
+        sbtn.textContent = '저장 중…';
+        Promise.resolve(runSync(true)).finally(function () {
+          sbtn.classList.remove('busy');
+          sbtn.textContent = '저장';
+        });
+      } else {
+        toast('이 기기에 저장했습니다. 클라우드 동기화는 상단 "동기화"에서 연결하세요.');
+      }
+    });
     var m = $('#syncModal');
     if (!m) return;
     m.addEventListener('click', function (e) {
