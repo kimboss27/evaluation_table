@@ -2085,7 +2085,7 @@ if (typeof globalThis !== 'undefined') {
     h += '<label class="fld"><span>Plan</span>' + ta('plan', r.plan, 'rows="5" placeholder="치료 계획을 입력하세요"') + '</label>';
     h += '</div></section>';
 
-    h += '<section class="card actions"><button type="button" class="btn primary big" data-act="exportHwpx">HWPX 파일로 저장</button><button type="button" class="btn big" data-act="print">인쇄 / PDF 미리보기</button><button type="button" class="btn big danger-outline" data-act="resetForm" title="현재 이용인의 평가표 입력 내용을 모두 비웁니다">초기화</button></section>';
+    h += '<section class="card actions"><button type="button" class="btn primary big" data-act="exportHwpxCurrent" title="현재 선택된 이용인의 평가표만 HWPX로 저장">HWPX 파일로 저장</button><button type="button" class="btn big" data-act="printCurrent" title="현재 선택된 이용인의 평가표만 인쇄 / PDF 미리보기">인쇄 / PDF 미리보기</button><button type="button" class="btn big danger-outline" data-act="resetForm" title="현재 이용인의 평가표 입력 내용을 모두 비웁니다">초기화</button></section>';
 
     $('#form').innerHTML = h;
     applySectionVisibility();
@@ -2272,8 +2272,8 @@ if (typeof globalThis !== 'undefined') {
     setTimeout(function () { document.body.removeChild(a); URL.revokeObjectURL(url); }, 4000);
   }
 
-  function exportHwpx() {
-    var recs = state.clients.slice();
+  function exportHwpx(targetRecs) {
+    var recs = Array.isArray(targetRecs) && targetRecs.length ? targetRecs.slice() : state.clients.slice();
     try {
       saveNow();
       var bytes = recs.length <= 1 ? generateHwpx(recs[0] || current()) : generateHwpxAll(recs);
@@ -2447,6 +2447,7 @@ if (typeof globalThis !== 'undefined') {
   /* ---------- 전체 이용인 인쇄 / PDF ---------- */
   var printTitleSaved = null;
   var printRestoreTimer = null;
+  var printScopePending = null;
   function safeFilePart(s) { return String(s || '').replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, ' ').trim(); }
   function allRecords() { return state.clients.slice(); }
   function renderPrintAll() { renderPrint(allRecords()); }
@@ -2455,19 +2456,24 @@ if (typeof globalThis !== 'undefined') {
     return '물리치료평가표_전체_' + recs.length + '명_' + todayStr();
   }
   function restoreAfterPrint() {
+    printScopePending = null;
     if (printTitleSaved === null) return;
     document.title = printTitleSaved; printTitleSaved = null;
     clearTimeout(printRestoreTimer);
   }
-  function preparePrintAll() {
+  function preparePrint(targetRecs) {
     saveNow();
-    var recs = allRecords();
+    var recs = Array.isArray(targetRecs) && targetRecs.length ? targetRecs.slice() : allRecords();
     renderPrint(recs);
     if (printTitleSaved === null) printTitleSaved = document.title;
     document.title = bulkTitle(recs);
   }
-  function requestPrint() {
-    preparePrintAll();
+  function preparePrintAll() {
+    preparePrint(printScopePending || allRecords());
+  }
+  function requestPrint(targetRecs) {
+    printScopePending = Array.isArray(targetRecs) && targetRecs.length ? targetRecs.slice() : allRecords();
+    preparePrint(printScopePending);
     setTimeout(function () {
       window.print();
       clearTimeout(printRestoreTimer);
@@ -2808,7 +2814,9 @@ if (typeof globalThis !== 'undefined') {
         });
       }
       else if (act === 'exportHwpx') exportHwpx();
+      else if (act === 'exportHwpxCurrent') exportHwpx([current()]);
       else if (act === 'print') { requestPrint(); }
+      else if (act === 'printCurrent') { requestPrint([current()]); }
       else if (act === 'backup') exportBackup();
       else if (act === 'restore') $('#importFile').click();
       else if (act === 'menu') openDrawer(!document.body.classList.contains('drawer-open'));
