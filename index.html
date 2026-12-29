@@ -832,8 +832,8 @@ input[type=date]::-webkit-calendar-picker-indicator{margin-left:auto}
     <input type="search" class="search" id="searchBox" placeholder="이름·장애유형 검색" autocomplete="off">
     <ul class="clientlist" id="clientList"></ul>
     <div class="sidefoot">
-      <button type="button" class="btn" data-act="backup">전체 백업 저장 (JSON)</button>
-      <button type="button" class="btn" data-act="restore">백업 불러오기 (JSON)</button>
+      <button type="button" class="btn" data-act="backup" title="전체 이용인 데이터를 백업 파일(JSON)로 저장">백업</button>
+      <button type="button" class="btn" data-act="restore" title="저장해 둔 백업 파일(JSON)로 복원">복원</button>
       <input type="file" id="importFile" accept=".json,application/json" hidden>
       <p class="hint">입력 내용은 이 기기·브라우저에 자동 저장됩니다. PC와 휴대폰 사이에서 옮길 때는 백업 파일을 이용하세요.</p>
     </div>
@@ -2309,7 +2309,7 @@ if (typeof globalThis !== 'undefined') {
       var decide = Promise.resolve('merge');
       if (state.clients.length) {
         decide = openModal({
-          title: '백업 불러오기',
+          title: '백업 복원',
           message: '백업 파일에 ' + incoming.length + '명의 이용인이 있습니다. 기존 목록(' + state.clients.length + '명)에 합칠까요, 아니면 백업 내용으로 교체할까요?',
           buttons: [
             { label: '취소', value: null },
