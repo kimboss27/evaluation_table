@@ -736,6 +736,47 @@ input[type=date]::-webkit-calendar-picker-indicator{margin-left:auto}
   html,body{height:auto!important;overflow:visible!important}
   .psheet ~ .psheet{break-before:page;page-break-before:always}
 }
+
+/* ---------- client list reordering ---------- */
+.client{position:relative;min-width:0}
+.client.sortable .clientbtn{padding:8px 3px 8px 1px;gap:5px}
+.client.sortable .avatar{width:28px;height:28px;font-size:13px}
+.client.sortable .cinfo{flex:1;min-width:0}
+.client.sortable .cscore{padding:2px 5px}
+.client.sortable .cacts{display:flex;flex:none;flex-direction:column;align-items:center;margin-right:2px}
+.client.sortable .cacts .iconbtn{width:28px;height:26px;padding:0}
+.client.sortable .cacts .iconbtn svg{width:16px;height:16px}
+.cgrip{display:inline-flex;align-items:center;justify-content:center;align-self:stretch;flex:0 0 16px;width:16px;color:#94a3b8;cursor:grab;user-select:none;-webkit-user-select:none;border-radius:6px;touch-action:none}
+.cgrip:hover{color:var(--teal-700);background:rgba(15,118,110,.08)}
+.cgrip svg{pointer-events:none}
+.cmove{display:flex;flex:none;flex-direction:column;gap:3px;margin:0 1px}
+.cmovebtn{display:inline-flex;align-items:center;justify-content:center;width:26px;height:24px;padding:0;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--slate);font-size:10px;line-height:1}
+.cmovebtn:hover:not(:disabled){background:var(--teal-soft);border-color:var(--teal);color:var(--teal-700)}
+.cmovebtn:disabled{opacity:.3;cursor:default;background:transparent;border-color:transparent}
+.client.dragging{opacity:.45}
+.client.drop-before,.client.drop-after{background:var(--teal-soft)}
+.client.drop-before::before,.client.drop-after::after{content:"";position:absolute;left:2px;right:2px;height:3px;background:var(--teal);border-radius:3px;pointer-events:none;z-index:2}
+.client.drop-before::before{top:-3px}
+.client.drop-after::after{bottom:-3px}
+.reorderhint{font-size:12px;line-height:1.4;color:var(--muted);padding:2px 4px 8px;word-break:keep-all}
+@media (max-width:900px){
+  .client.sortable .cgrip{display:none}
+  .client.sortable .clientbtn{padding-left:6px;gap:6px}
+  .client.sortable .avatar{width:30px;height:30px;font-size:14px}
+  .cmovebtn{width:34px;height:27px;font-size:11px}
+  .client.sortable .cacts .iconbtn{width:34px;height:28px}
+  .client.sortable .cacts .iconbtn svg{width:17px;height:17px}
+}
+@media (prefers-reduced-motion:reduce){.client{transition:none}}
+@media print{.cgrip,.cmove,.reorderhint{display:none!important}}
+
+.client.sortable .clientbtn{display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:center;column-gap:5px;row-gap:1px}
+.client.sortable .cinfo{display:contents}
+.client.sortable .avatar{grid-column:1;grid-row:1 / span 2}
+.client.sortable .cname{grid-column:2;grid-row:1}
+.client.sortable .cscore{grid-column:3;grid-row:1;justify-self:end}
+.client.sortable .cmeta{grid-column:2 / 4;grid-row:2;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
+@media(max-width:900px){.client.sortable .clientbtn{grid-template-columns:30px minmax(0,1fr) auto;column-gap:6px}}
 </style>
 </head>
 <body>
@@ -1583,8 +1624,30 @@ if (typeof globalThis !== 'undefined') {
   var $$ = function (s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); };
   function esc(s) { return String(s === undefined || s === null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 
-  var state = { clients: [], currentId: null, search: '', deletedIds: {} };
+  var state = { clients: [], currentId: null, search: '', deletedIds: {}, orderUpdatedAt: 0 };
   var storageOK = true;
+
+  /* ---------- 이용인 순서 ---------- */
+  function orderTime(x) { var n = Number(x); return isFinite(n) && n > 0 ? n : 0; }
+  function clientIds() { return state.clients.map(function (c) { return c.id; }); }
+  function nextOrderTime() { return Math.max(Date.now(), orderTime(state.orderUpdatedAt) + 1); }
+  function byClientName(a, b) { return (a.name || '힣').localeCompare(b.name || '힣', 'ko'); }
+  function displayedClients() {
+    var list = state.clients.slice();
+    // 사용자가 순서를 바꾸기 전에는 기존처럼 이름순으로 표시
+    if (!orderTime(state.orderUpdatedAt)) list.sort(byClientName);
+    return list;
+  }
+  function applyClientOrder(clients, ids) {
+    var byId = Object.create(null), seen = Object.create(null), result = [];
+    clients.forEach(function (c) { byId[c.id] = c; });
+    (ids || []).forEach(function (id) {
+      if (byId[id] && !seen[id]) { result.push(byId[id]); seen[id] = true; }
+    });
+    // 순서 기록에 없는 새 이용인은 기존 상대 순서를 유지하며 뒤에 추가
+    clients.forEach(function (c) { if (!seen[c.id]) { result.push(c); seen[c.id] = true; } });
+    return result;
+  }
 
   function loadState() {
     try {
@@ -1594,6 +1657,8 @@ if (typeof globalThis !== 'undefined') {
         if (obj && Array.isArray(obj.clients)) {
           state.clients = obj.clients.map(normalizeRecord);
           state.currentId = obj.currentId;
+          state.orderUpdatedAt = orderTime(obj.orderUpdatedAt);
+          if (state.orderUpdatedAt && Array.isArray(obj.clientOrder)) state.clients = applyClientOrder(state.clients, obj.clientOrder);
           if (obj.deletedIds && typeof obj.deletedIds === 'object') {
             Object.keys(obj.deletedIds).forEach(function (id) { var t = Number(obj.deletedIds[id]); if (t > 0) state.deletedIds[id] = t; });
           }
@@ -1644,7 +1709,7 @@ if (typeof globalThis !== 'undefined') {
   var saveTimer = null;
   function saveNow() {
     try {
-      localStorage.setItem(APP_KEY, JSON.stringify({ version: 1, currentId: state.currentId, clients: state.clients, deletedIds: state.deletedIds || {} }));
+      localStorage.setItem(APP_KEY, JSON.stringify({ version: 1, currentId: state.currentId, clients: state.clients, deletedIds: state.deletedIds || {}, clientOrder: clientIds(), orderUpdatedAt: orderTime(state.orderUpdatedAt) }));
       setStatus('자동 저장됨 ' + new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }), false, 'saved');
     } catch (e) {
       storageOK = false;
@@ -2048,16 +2113,24 @@ if (typeof globalThis !== 'undefined') {
   window.addEventListener('scroll', function () { if (!navTick) { navTick = true; requestAnimationFrame(updateActiveNav); } }, { passive: true });
 
   /* ---------- client list ---------- */
+  var clientDrag = null;
   function renderList() {
+    if (clientDrag) { clientDrag.pendingRender = true; return; }
     var q = state.search.trim().toLowerCase();
-    var list = state.clients.filter(function (c) { return !q || (c.name || '').toLowerCase().indexOf(q) >= 0 || (c.disability || '').toLowerCase().indexOf(q) >= 0; });
-    list.sort(function (a, b) { return (a.name || '힣').localeCompare(b.name || '힣', 'ko'); });
+    var list = displayedClients().filter(function (c) { return !q || (c.name || '').toLowerCase().indexOf(q) >= 0 || (c.disability || '').toLowerCase().indexOf(q) >= 0; });
+    var sortable = !q && state.clients.length > 1;
     var h = '';
-    if (!list.length) h = '<li class="empty">검색 결과가 없습니다.</li>';
+    if (q && state.clients.length > 1) h += '<li class="reorderhint">검색 중에는 순서를 바꿀 수 없습니다. 검색어를 지워 주세요.</li>';
+    if (!list.length) h += '<li class="empty">검색 결과가 없습니다.</li>';
     list.forEach(function (c) {
       var t = kmbiTotal(c);
       var initial = (c.name || '?').trim().charAt(0) || '?';
-      h += '<li class="client' + (c.id === state.currentId ? ' active' : '') + '" data-id="' + c.id + '"><button type="button" class="clientbtn" data-act="switch" data-id="' + c.id + '"><span class="avatar">' + esc(initial) + '</span><span class="cinfo"><span class="cname">' + esc(c.name || '(이름 없음)') + '</span><span class="cmeta">' + esc(c.evalDate || '') + (c.disability ? ' · ' + esc(c.disability) : '') + '</span></span><span class="cscore ' + depClass(t) + '">' + t + '</span></button><span class="cacts"><button type="button" class="iconbtn" data-act="dup" data-id="' + c.id + '" title="복제" aria-label="복제"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg></button><button type="button" class="iconbtn danger" data-act="del" data-id="' + c.id + '" title="삭제" aria-label="삭제"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button></span></li>';
+      var reorderId = esc(c.id);
+      var reorderName = esc(c.name || '(이름 없음)');
+      var reorderIndex = list.indexOf(c);
+      var grip = sortable ? '<span class="cgrip" draggable="true" title="드래그하여 순서 변경" aria-hidden="true"><svg width="10" height="16" viewBox="0 0 10 16" fill="currentColor"><circle cx="3" cy="3" r="1.2"/><circle cx="7" cy="3" r="1.2"/><circle cx="3" cy="8" r="1.2"/><circle cx="7" cy="8" r="1.2"/><circle cx="3" cy="13" r="1.2"/><circle cx="7" cy="13" r="1.2"/></svg></span>' : '';
+      var moves = sortable ? '<span class="cmove"><button type="button" class="cmovebtn" data-move="up" data-reorder="' + reorderId + '" title="위로 이동" aria-label="' + reorderName + ' 위로 이동"' + (reorderIndex === 0 ? ' disabled' : '') + '><span aria-hidden="true">▲</span></button><button type="button" class="cmovebtn" data-move="down" data-reorder="' + reorderId + '" title="아래로 이동" aria-label="' + reorderName + ' 아래로 이동"' + (reorderIndex === list.length - 1 ? ' disabled' : '') + '><span aria-hidden="true">▼</span></button></span>' : '';
+      h += '<li class="client' + (sortable ? ' sortable' : '') + (c.id === state.currentId ? ' active' : '') + '" data-id="' + c.id + '">' + grip + '<button type="button" class="clientbtn" data-act="switch" data-id="' + c.id + '"><span class="avatar">' + esc(initial) + '</span><span class="cinfo"><span class="cname">' + esc(c.name || '(이름 없음)') + '</span><span class="cmeta">' + esc(c.evalDate || '') + (c.disability ? ' · ' + esc(c.disability) : '') + '</span></span><span class="cscore ' + depClass(t) + '">' + t + '</span></button>' + moves + '<span class="cacts"><button type="button" class="iconbtn" data-act="dup" data-id="' + c.id + '" title="복제" aria-label="복제"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg></button><button type="button" class="iconbtn danger" data-act="del" data-id="' + c.id + '" title="삭제" aria-label="삭제"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button></span></li>';
     });
     $('#clientList').innerHTML = h;
     $('#clientCount').textContent = state.clients.length + '명';
@@ -2148,7 +2221,7 @@ if (typeof globalThis !== 'undefined') {
   }
   function exportBackup() {
     saveNow();
-    var data = { app: 'ptChartAuto', version: 1, exportedAt: new Date().toISOString(), currentId: state.currentId, clients: state.clients, deletedIds: state.deletedIds || {} };
+    var data = { app: 'ptChartAuto', version: 1, exportedAt: new Date().toISOString(), currentId: state.currentId, clients: state.clients, deletedIds: state.deletedIds || {}, clientOrder: clientIds(), orderUpdatedAt: orderTime(state.orderUpdatedAt) };
     var blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     downloadBlob(blob, '물리치료평가표_전체백업_' + todayStr() + '.json');
     toast('전체 백업 파일을 저장했습니다 (' + state.clients.length + '명)');
@@ -2162,6 +2235,8 @@ if (typeof globalThis !== 'undefined') {
         var arr = Array.isArray(obj) ? obj : obj.clients;
         if (!Array.isArray(arr)) throw new Error('이용인 목록이 없는 파일입니다.');
         incoming = arr.map(normalizeRecord);
+        var incomingOrderTime = (!Array.isArray(obj)) ? orderTime(obj.orderUpdatedAt) : 0;
+        if (incomingOrderTime && Array.isArray(obj.clientOrder)) incoming = applyClientOrder(incoming, obj.clientOrder);
         var incomingDeleted = (!Array.isArray(obj) && obj.deletedIds && typeof obj.deletedIds === 'object') ? obj.deletedIds : {};
       } catch (e) {
         toast('백업 파일을 읽을 수 없습니다. ' + (e && e.message ? e.message : e), 'bad');
@@ -2191,16 +2266,23 @@ if (typeof globalThis !== 'undefined') {
           var keep = {}; incoming.forEach(function (c) { keep[c.id] = 1; });
           state.clients.forEach(function (c) { if (!keep[c.id]) state.deletedIds[c.id] = Date.now(); });
           state.clients = incoming;
+          if (incomingOrderTime || orderTime(state.orderUpdatedAt)) {
+            state.orderUpdatedAt = Math.max(nextOrderTime(), incomingOrderTime + 1);
+          }
         }
         else {
           incoming.forEach(function (c) {
             var idx = state.clients.findIndex(function (x) { return x.id === c.id; });
             if (idx >= 0) state.clients[idx] = c; else state.clients.push(c);
           });
+          if (incomingOrderTime && incomingOrderTime > orderTime(state.orderUpdatedAt)) {
+            state.clients = applyClientOrder(state.clients, incoming.map(function (c) { return c.id; }));
+            state.orderUpdatedAt = incomingOrderTime;
+          }
         }
         if (!state.clients.length) state.clients.push(freshRecord());
         if (!current()) state.currentId = state.clients[0].id;
-        saveNow(); renderList(); renderForm();
+        saveNow(); renderList(); renderForm(); renderPrintAll();
         toast('백업을 불러왔습니다 (' + incoming.length + '명)');
       });
     };
@@ -2330,7 +2412,158 @@ if (typeof globalThis !== 'undefined') {
   function afterChange() { scheduleSave(); updateNav(); renderListSoft(); }
   function renderListSoft() { renderList(); }
 
+  function reorderFiltered() {
+    var box = $('#searchBox');
+    return !!(state.search.trim() || (box && box.value.trim()));
+  }
+  function commitClientOrder(list, movedId, focusDir) {
+    var old = displayedClients().map(function (c) { return c.id; });
+    var ids = list.map(function (c) { return c.id; });
+    if (JSON.stringify(old) === JSON.stringify(ids)) return;
+    var sidebar = $('#sidebar');
+    var scrollTop = sidebar ? sidebar.scrollTop : 0;
+    var before = Object.create(null);
+    $$('#clientList .client').forEach(function (el) { before[el.getAttribute('data-id')] = el.getBoundingClientRect().top; });
+
+    state.clients = list;
+    state.orderUpdatedAt = nextOrderTime();
+    saveNow();
+    renderList();
+    renderPrintAll();
+    if (sidebar) sidebar.scrollTop = scrollTop;
+
+    var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    $$('#clientList .client').forEach(function (el) {
+      var id = el.getAttribute('data-id');
+      if (!reduce && el.animate && before[id] !== undefined) {
+        var dy = before[id] - el.getBoundingClientRect().top;
+        if (dy) el.animate([{ transform: 'translateY(' + dy + 'px)' }, { transform: 'translateY(0)' }], { duration: 160, easing: 'ease-out' });
+      }
+      if (focusDir && id === String(movedId)) {
+        var target = el.querySelector('[data-move="' + focusDir + '"]');
+        if (target && target.disabled) target = el.querySelector('[data-move="' + (focusDir === 'up' ? 'down' : 'up') + '"]');
+        if (target) target.focus({ preventScroll: true });
+      }
+    });
+  }
+
+  function clearDropIndicators() {
+    $$('#clientList .drop-before, #clientList .drop-after').forEach(function (el) { el.classList.remove('drop-before', 'drop-after'); });
+  }
+  function finishClientDrag() {
+    var d = clientDrag;
+    clientDrag = null;
+    clearDropIndicators();
+    $$('#clientList .dragging').forEach(function (el) { el.classList.remove('dragging'); });
+    if (d && d.pendingRender) renderList();
+  }
+
+  function bindClientReorder() {
+    var ul = $('#clientList');
+    if (!ul) return;
+
+    ul.addEventListener('click', function (e) {
+      var t = e.target;
+      if (!t || !t.closest) return;
+      if (t.closest('.cgrip')) { e.preventDefault(); e.stopPropagation(); return; }
+      var b = t.closest('[data-move]');
+      if (!b) return;
+      e.preventDefault();
+      e.stopPropagation();
+      if (b.disabled || reorderFiltered()) return;
+      var list = displayedClients();
+      var id = b.getAttribute('data-reorder');
+      var from = list.findIndex(function (c) { return String(c.id) === id; });
+      var dir = b.getAttribute('data-move');
+      var to = from + (dir === 'up' ? -1 : 1);
+      if (from < 0 || to < 0 || to >= list.length) return;
+      var tmp = list[from]; list[from] = list[to]; list[to] = tmp;
+      commitClientOrder(list, id, e.detail === 0 ? dir : null);
+    });
+
+    ul.addEventListener('dragstart', function (e) {
+      var grip = e.target && e.target.closest ? e.target.closest('.cgrip') : null;
+      if (!grip) return;
+      e.stopPropagation();
+      var row = grip.closest('.client');
+      if (!row || reorderFiltered()) { e.preventDefault(); return; }
+      clientDrag = { id: row.getAttribute('data-id'), pendingRender: false };
+      if (e.dataTransfer) {
+        e.dataTransfer.effectAllowed = 'move';
+        try { e.dataTransfer.setData('text/plain', clientDrag.id); } catch (err) { /* ignore */ }
+        try { e.dataTransfer.setDragImage(row, 20, 20); } catch (err) { /* ignore */ }
+      }
+      row.classList.add('dragging');
+    });
+
+    function dropTarget(e) {
+      var rows = $$('#clientList .client');
+      if (!rows.length) return null;
+      for (var i = 0; i < rows.length; i++) {
+        var rect = rows[i].getBoundingClientRect();
+        if (e.clientY < rect.top + rect.height / 2) return { row: rows[i], after: false };
+      }
+      return { row: rows[rows.length - 1], after: true };
+    }
+
+    ul.addEventListener('dragover', function (e) {
+      if (!clientDrag) return;
+      if (reorderFiltered()) { clearDropIndicators(); return; }
+      e.preventDefault();
+      e.stopPropagation();
+      if (e.dataTransfer) e.dataTransfer.dropEffect = 'move';
+      var dt = dropTarget(e);
+      clearDropIndicators();
+      if (dt) dt.row.classList.add(dt.after ? 'drop-after' : 'drop-before');
+      var sidebar = $('#sidebar');
+      if (sidebar) {
+        var sr = sidebar.getBoundingClientRect();
+        if (e.clientY < sr.top + 36) sidebar.scrollTop -= 12;
+        else if (e.clientY > sr.bottom - 36) sidebar.scrollTop += 12;
+      }
+    });
+
+    ul.addEventListener('dragleave', function (e) {
+      if (clientDrag && (!e.relatedTarget || !ul.contains(e.relatedTarget))) clearDropIndicators();
+    });
+
+    ul.addEventListener('drop', function (e) {
+      if (!clientDrag) return;
+      e.preventDefault();
+      e.stopPropagation();
+      var id = clientDrag.id;
+      var dt = dropTarget(e);
+      var filtered = reorderFiltered();
+      clientDrag.pendingRender = true;
+      finishClientDrag();
+      if (filtered || !dt) return;
+      var targetId = dt.row.getAttribute('data-id');
+      if (targetId === id) return;
+      var list = displayedClients();
+      var from = list.findIndex(function (c) { return String(c.id) === id; });
+      if (from < 0) return;
+      var moved = list.splice(from, 1)[0];
+      var to = list.findIndex(function (c) { return String(c.id) === targetId; });
+      if (to < 0) return;
+      list.splice(to + (dt.after ? 1 : 0), 0, moved);
+      commitClientOrder(list, id, null);
+    });
+
+    ul.addEventListener('dragend', function (e) {
+      if (!clientDrag) return;
+      e.stopPropagation();
+      clientDrag.pendingRender = true;
+      finishClientDrag();
+    });
+
+    // 검색이 시작되면 진행 중인 드래그는 취소
+    $('#searchBox').addEventListener('input', function () {
+      if (clientDrag) finishClientDrag();
+    }, true);
+  }
+
   function bind() {
+    bindClientReorder();
     document.addEventListener('input', function (e) {
       var t = e.target;
       if (t.id === 'searchBox') { state.search = t.value; renderList(); return; }
@@ -2644,7 +2877,7 @@ if (typeof globalThis !== 'undefined') {
   }
 
   function syncPayload() {
-    return { version: 1, updatedAt: Date.now(), clients: state.clients, deletedIds: state.deletedIds || {} };
+    return { version: 1, updatedAt: Date.now(), clients: state.clients, deletedIds: state.deletedIds || {}, clientOrder: clientIds(), orderUpdatedAt: orderTime(state.orderUpdatedAt) };
   }
   function readGistFile(gist) {
     var f = gist && gist.files && gist.files[SYNC_FILE];
@@ -2710,8 +2943,25 @@ if (typeof globalThis !== 'undefined') {
         clients = clients.filter(function (c) { return !(isBlankClient(c) && localIds[c.id] && state.clients.length === 1 && !state.deletedIds[c.id] && rClients.length); });
       }
     }
+    var localOrderTime = orderTime(state.orderUpdatedAt);
+    var remoteOrderTime = remote ? orderTime(remote.orderUpdatedAt) : 0;
+    var mergedOrderTime = Math.max(localOrderTime, remoteOrderTime);
+    if (mergedOrderTime > 0) {
+      var chosenOrder, preferred, secondary;
+      if (remoteOrderTime > localOrderTime) {
+        secondary = state.clients;
+        preferred = rClients.filter(function (c) { return c && c.id; });
+        chosenOrder = Array.isArray(remote.clientOrder) ? remote.clientOrder.slice() : [];
+      } else {
+        preferred = state.clients;
+        secondary = rClients.filter(function (c) { return c && c.id; });
+        chosenOrder = clientIds();
+      }
+      chosenOrder = chosenOrder.concat(preferred.map(function (c) { return c.id; }), secondary.map(function (c) { return c.id; }));
+      clients = applyClientOrder(clients, chosenOrder);
+    }
     var strip = function (arr) { return JSON.stringify(arr.map(function (c) { var o = Object.assign({}, c); return o; })); };
-    var changed = strip(clients) !== strip(state.clients) || JSON.stringify(deleted) !== JSON.stringify(state.deletedIds || {});
+    var changed = strip(clients) !== strip(state.clients) || JSON.stringify(deleted) !== JSON.stringify(state.deletedIds || {}) || mergedOrderTime !== localOrderTime;
     var remoteMap = {};
     rClients.forEach(function (c) { if (c && c.id) remoteMap[c.id] = c; });
     var needPush = !remote;
@@ -2723,8 +2973,13 @@ if (typeof globalThis !== 'undefined') {
         if (!rc || ts(c.updatedAt) > ts(rc.updatedAt)) needPush = true;
       });
       Object.keys(deleted).forEach(function (id) { if (ts(rDeleted[id]) !== deleted[id]) needPush = true; });
+      if (mergedOrderTime > 0) {
+        var mergedIds = clients.map(function (c) { return String(c.id); });
+        var remoteIds = Array.isArray(remote.clientOrder) ? remote.clientOrder.map(String) : [];
+        if (mergedOrderTime > remoteOrderTime || !Array.isArray(remote.clientOrder) || JSON.stringify(mergedIds) !== JSON.stringify(remoteIds)) needPush = true;
+      }
     }
-    return { clients: clients, deletedIds: deleted, changed: changed, needPush: needPush };
+    return { clients: clients, deletedIds: deleted, orderUpdatedAt: mergedOrderTime, changed: changed, needPush: needPush };
   }
   function applyMerged(m) {
     if (!m.changed) return;
@@ -2736,6 +2991,7 @@ if (typeof globalThis !== 'undefined') {
     try {
       state.clients = m.clients;
       state.deletedIds = m.deletedIds;
+      state.orderUpdatedAt = orderTime(m.orderUpdatedAt);
       if (!state.clients.length) { var fr = freshRecord(); state.clients.push(fr); }
       if (!current()) state.currentId = state.clients[0].id;
       saveNow();
@@ -2751,6 +3007,7 @@ if (typeof globalThis !== 'undefined') {
       }
     }
     updateLiveSafe();
+    renderPrintAll();
   }
   function renderListSoftSafe() { try { renderListSoft(); } catch (e) { /* ignore */ } }
   function updateLiveSafe() { try { updateLive(); } catch (e) { /* ignore */ } }
