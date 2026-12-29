@@ -777,6 +777,32 @@ input[type=date]::-webkit-calendar-picker-indicator{margin-left:auto}
 .client.sortable .cscore{grid-column:3;grid-row:1;justify-self:end}
 .client.sortable .cmeta{grid-column:2 / 4;grid-row:2;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
 @media(max-width:900px){.client.sortable .clientbtn{grid-template-columns:30px minmax(0,1fr) auto;column-gap:6px}}
+
+/* MMT 참고 기준표 (화면 전용, 인쇄/HWPX 미포함) */
+.mmtref{margin:0 0 12px;border:1px solid var(--line);border-radius:10px;background:#f8fafc;overflow:hidden}
+.mmtref summary{cursor:pointer;list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px 12px;font-size:13px;font-weight:600;color:var(--slate);user-select:none}
+.mmtref summary::-webkit-details-marker{display:none}
+.mmtref summary::after{content:"▾";font-size:12px;color:var(--muted);transition:transform .15s}
+.mmtref[open] summary{border-bottom:1px solid var(--line);background:#f1f5f9}
+.mmtref[open] summary::after{transform:rotate(180deg)}
+.mmtref-wrap{overflow-x:auto}
+.mmtref-tbl{width:100%;border-collapse:collapse;font-size:12.5px;background:#fff}
+.mmtref-tbl th,.mmtref-tbl td{border-top:1px solid #e2e8f0;padding:7px 10px;text-align:left;vertical-align:middle;line-height:1.4}
+.mmtref-tbl thead th{border-top:0;background:#f8fafc;color:var(--slate);font-weight:700;font-size:12px}
+.mmtref-tbl th:nth-child(1),.mmtref-tbl td:nth-child(1){width:78px;font-weight:600;white-space:nowrap;color:var(--ink)}
+.mmtref-tbl th:nth-child(2),.mmtref-tbl td:nth-child(2){width:52px;text-align:center;font-weight:700;white-space:nowrap;color:var(--teal)}
+.mmtref-tbl tbody tr:nth-child(even){background:#fafcff}
+.masref .mmtref-tbl th:nth-child(1),.masref .mmtref-tbl td:nth-child(1){width:54px;text-align:center;font-weight:700;color:var(--teal)}
+.masref .mmtref-tbl th:nth-child(2),.masref .mmtref-tbl td:nth-child(2){width:auto;text-align:left;font-weight:400;white-space:normal;color:var(--ink)}
+.masref .masref-en{display:block;margin-top:2px;font-size:11.5px;color:var(--muted);line-height:1.4}
+.masref .masref-note{display:block;margin-top:3px;font-size:11.5px;color:var(--slate);font-weight:500}
+@media (max-width:768px){
+  .mmtref summary{padding:9px 10px;font-size:12.5px}
+  .mmtref-tbl{font-size:12px}
+  .mmtref-tbl th,.mmtref-tbl td{padding:6px 7px}
+  .mmtref-tbl th:nth-child(1),.mmtref-tbl td:nth-child(1){width:64px}
+  .mmtref-tbl th:nth-child(2),.mmtref-tbl td:nth-child(2){width:40px}
+}
 </style>
 </head>
 <body>
@@ -1886,6 +1912,18 @@ if (typeof globalThis !== 'undefined') {
       h += '</div></div>';
     });
     h += '</div>';
+    h += '<details class="mmtref masref"><summary>MAS 등급 기준표 보기 <span style="font-weight:400;color:var(--muted);font-size:11.5px">(참고용 · 인쇄 미포함)</span></summary><div class="mmtref-wrap"><table class="mmtref-tbl"><thead><tr><th>Grade</th><th>Definition</th></tr></thead><tbody>' +
+      [
+        ['0', '근 긴장도의 증가가 없음.', 'No increase in muscle tone.', '*G0 해석 : ①normal(정상) ②flaccid(이완성 마비)'],
+        ['1', '약간의 근 긴장도 증가, 굴곡/신전 시 관절범위 끝부분에서 잡힘(catch) 현상과 약간의 저항.', 'Slight increase in muscle tone, manifested by a catch and release or by minimal resistance at the end of the range of motion when the affected part(s) is moved in flexion or extension.', ''],
+        ['1+', '약간의 근 긴장도의 증가, 잡힘현상과 관절범위 1/2 이하에서 약간의 저항.', 'Slight increase in muscle tone, manifested by a catch, followed by minimal resistance throughout the remainder(less than half) of the ROM.', ''],
+        ['2', '대부분의 관절범위에서 현저히 증가된 근 긴장도를 보이지만, 쉽게 수동적으로 움직임.', 'More marked increase in muscle tone through most of the ROM, but affected part(s) easily moved.', ''],
+        ['3', '근 긴장도의 심각한 증가로 수동관절 운동이 어려움.', 'Considerable increase in muscle tone passive movement difficult.', ''],
+        ['4', '이환부위가 근 긴장도 증가로 굴곡/신전 상태로 강직(rigidity).', 'Affected part(s) rigid in flexion or extension.', '']
+      ].map(function (row) {
+        return '<tr><td>' + row[0] + '</td><td>' + row[1] + '<span class="masref-en">' + row[2] + '</span>' + (row[3] ? '<span class="masref-note">' + row[3] + '</span>' : '') + '</td></tr>';
+      }).join('') +
+      '</tbody></table></div></details>';
     var masAny = false;
     [['ue', 'U/E', '상지', MAS_UE_ALL], ['le', 'L/E', '하지', MAS_LE_ALL]].forEach(function (g) {
       if (!r.mas[g[0]].some(function (m) { return m.on; })) return;
@@ -1904,10 +1942,27 @@ if (typeof globalThis !== 'undefined') {
       h += '</div>';
     });
     if (!masAny) h += '<p class="masempty">선택된 MAS 동작이 없습니다. <b>세부 항목 선택</b>에서 평가할 동작을 켜 주세요.</p>';
-    h += '<p class="hint">등급 버튼(0, 1, 1+, 2, 3, 4)을 눌러 선택하고, 같은 버튼을 다시 누르면 해제됩니다.</p></section>';
+    h += '<p class="hint">등급 버튼(0, 1, 1+, 2, 3, 4)을 눌러 선택하고, 같은 버튼을 다시 누르면 해제됩니다.</p>';
+    h += '</section>';
 
     // MMT
     h += '<section class="card" id="sec-mmt">' + sectionHead('04', '근력측정검사', 'MMT', '<button type="button" class="quick" data-act="mmtAllNormal">전체 Normal (5)</button><button type="button" class="quick" data-act="mmtCopyRL">R → L 복사</button>');
+    h += '<details class="mmtref"><summary>MMT 등급 기준표 보기 <span style="font-weight:400;color:var(--muted);font-size:11.5px">(참고용 · 인쇄 미포함)</span></summary><div class="mmtref-wrap"><table class="mmtref-tbl"><thead><tr><th>Grading</th><th>점수</th><th>Definition</th></tr></thead><tbody>' +
+      [
+        ['Normal', '5', '최대 저항을 이기며, 중력에 대항하여 Full ROM'],
+        ['Good', '4', '약간의 저항을 이기며, 중력에 대항하여 Full ROM'],
+        ['Good-', '4-', '약간의 저항을 이기며, 중력에 대항하여 50% 이상 ROM'],
+        ['Fair+', '3+', '약간의 저항을 이기며, 중력에 대항하여 50% 이하 ROM'],
+        ['Fair', '3', '중력에 대항하여 Full ROM'],
+        ['Fair-', '3-', '중력에 대항하여 50% 이상 ROM'],
+        ['Poor+', '2+', '중력에 대항하여 50% 이하 ROM'],
+        ['Poor', '2', '중력 제거 상태에서 Full ROM'],
+        ['Poor-', '2-', '중력 제거 상태에서 약간의 ROM'],
+        ['Trace', '1', '관절의 움직임 없음 &amp; 약간의 근수축이 관찰됨'],
+        ['Zero', '0', '관절의 움직임 없음 &amp; 근수축 시진/촉진으로 느낄 수 없음'],
+        ['N/T', '없음', '테스트 하지 않음']
+      ].map(function (row) { return '<tr><td>' + row[0] + '</td><td>' + row[1] + '</td><td>' + row[2] + '</td></tr>'; }).join('') +
+      '</tbody></table></div></details>';
     h += '<div class="mmtgrid"><div class="romhead"><span></span><span>R (우측)</span><span>L (좌측)</span></div>';
     [['ue', 'U/E', '상지'], ['le', 'L/E', '하지']].forEach(function (g) {
       h += '<div class="mmtrow"><div class="rowlabel"><b>' + g[1] + '</b><small>' + g[2] + '</small></div>';
@@ -1916,7 +1971,8 @@ if (typeof globalThis !== 'undefined') {
       });
       h += '</div>';
     });
-    h += '</div></section>';
+    h += '</div>';
+    h += '</section>';
 
     // GMFCS + FBG
     h += '<section class="card" id="sec-gmfcs">' + sectionHead('05', '뇌성마비 대운동 기능분류', 'GMFCS');
