@@ -814,6 +814,45 @@ input[type=date]::-webkit-calendar-picker-indicator{margin-left:auto}
 @media (max-width:768px){
   .tbtn.savebtn{padding:0 10px;font-size:12.5px}
 }
+
+/* ---------- 폴더 ---------- */
+.sfrow{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.addrow{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:8px;margin-top:8px}
+.addrow .btn{padding:8px 8px;white-space:nowrap}
+.addrow .folderadd{border-color:var(--teal-line);color:var(--teal-700);background:var(--teal-soft)}
+.addrow .folderadd:hover{background:#ccfbf1}
+.folderlabel{font-size:11.5px;font-weight:700;color:var(--muted);padding:8px 6px 3px;letter-spacing:.02em}
+.folderlabel.dropin,.folderhead.dropin{outline:2px dashed var(--teal);outline-offset:-2px;background:var(--teal-soft)}
+.folder{margin:6px 0 2px;border:1px solid var(--line);border-radius:12px;background:#fbfdfe;position:relative}
+.folder.collapsed{background:#fff}
+.folderhead{display:flex;align-items:center;gap:2px;min-height:40px;padding:2px 3px 2px 2px;border-radius:12px}
+.folderhead:hover{background:#f1f5f9}
+.foldertoggle{flex:1;min-width:0;display:flex;align-items:center;gap:6px;border:0;background:none;padding:6px 4px;text-align:left;min-height:36px;border-radius:10px}
+.fchev{flex:none;color:var(--muted);font-size:11px;width:12px;text-align:center;transition:transform .15s}
+.folder.collapsed .fchev{transform:rotate(-90deg)}
+.ficon{flex:none;display:inline-flex;color:#d97706}
+.fname{font-weight:700;color:var(--navy);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+.fcount{flex:none;font-size:11.5px;color:var(--muted);font-weight:600}
+.fmenu-btn{flex:none;width:32px;height:34px;border:0;background:none;border-radius:8px;color:var(--muted);font-size:18px;line-height:1;display:inline-flex;align-items:center;justify-content:center}
+.fmenu-btn:hover,.fmenu-btn[aria-expanded=true]{background:#e2e8f0;color:var(--slate)}
+.folderbody{list-style:none;margin:0;padding:0 3px 3px}
+.folderempty{font-size:12px;color:var(--muted);padding:6px 10px 8px;text-align:center}
+.folder .client{background:transparent}
+.folder .client.active{background:var(--teal-soft)}
+.fmenu{position:fixed;z-index:80;min-width:176px;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 10px 30px rgba(15,23,42,.18);padding:5px;display:grid;gap:2px}
+.fmenu button{border:0;background:none;text-align:left;padding:9px 10px;border-radius:8px;font-size:13.5px;font-weight:600;color:var(--slate);min-height:38px}
+.fmenu button:hover{background:#f1f5f9}
+.fmenu button.danger{color:var(--danger)}
+.fmenu button.danger:hover{background:#fef2f2}
+.cfolder{display:inline-block;margin-left:5px;font-size:11px;color:var(--muted);background:#f1f5f9;border-radius:999px;padding:0 6px;max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:baseline}
+.fpick{display:grid;gap:6px;max-height:50vh;overflow:auto;margin:4px 0 14px}
+.fpick button{display:flex;align-items:center;gap:8px;justify-content:flex-start;text-align:left;min-height:44px}
+.fpick button.cur{border-color:var(--teal);background:var(--teal-soft);color:var(--teal-700)}
+.fpick .fn{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fpick .fc{font-size:12px;color:var(--muted)}
+.finput{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:2px 0 14px;font-size:16px}
+.client .cacts .iconbtn.folderbtn{color:var(--muted)}
+@media print{.fmenu,.folderlabel,.folderhead{display:none!important}}
 </style>
 </head>
 <body>
@@ -834,10 +873,10 @@ input[type=date]::-webkit-calendar-picker-indicator{margin-left:auto}
     <div class="sidehead"><h2>목록 <span class="count" id="clientCount"></span></h2><button type="button" id="drawerClose" data-act="closeDrawer" aria-label="닫기">✕</button></div>
     <input type="search" class="search" id="searchBox" placeholder="이름·장애유형 검색" autocomplete="off">
     <ul class="clientlist" id="clientList"></ul>
-    <button type="button" class="btn primary block" data-act="new" style="margin-top:8px">+ 추가</button>
+    <div class="addrow"><button type="button" class="btn primary" data-act="new">+ 추가</button><button type="button" class="btn folderadd" data-act="folderNew" title="새 폴더 만들기">+ 폴더</button></div>
     <div class="sidefoot">
-      <button type="button" class="btn" data-act="backup" title="전체 이용인 데이터를 백업 파일(JSON)로 저장">백업</button>
-      <button type="button" class="btn" data-act="restore" title="저장해 둔 백업 파일(JSON)로 복원">복원</button>
+      <div class="sfrow"><button type="button" class="btn" data-act="backup" title="전체 이용인 데이터를 백업 파일(JSON)로 저장">백업</button>
+      <button type="button" class="btn" data-act="restore" title="저장해 둔 백업 파일(JSON)로 복원">복원</button></div>
       <input type="file" id="importFile" accept=".json,application/json" hidden>
       <p class="hint">입력 내용은 이 기기·브라우저에 자동 저장됩니다. PC와 휴대폰 사이에서 옮길 때는 백업 파일을 이용하세요.</p>
     </div>
@@ -861,6 +900,7 @@ input[type=date]::-webkit-calendar-picker-indicator{margin-left:auto}
 <div class="modal" id="modal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
   <div class="modalbox"><h3 id="modalTitle"></h3><p id="modalMsg"></p><div class="modalbtns" id="modalBtns"></div></div>
 </div>
+
 <div class="syncmodal" id="syncModal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="syncTitle">
   <div class="syncbox">
     <div class="synchead"><h3 id="syncTitle">GitHub 비공개 Gist 동기화</h3><button type="button" class="syncclose" data-sync="close" aria-label="닫기">✕</button></div>
@@ -1089,6 +1129,7 @@ function normalizeRecord(r) {
   var k = r.kmbi || {};
   out.kmbi = { sel: [0,1,2,3,4,5,6,7,8,9].map(function (i) { var v = k.sel && k.sel[i]; return (v === undefined || v === null || v === '') ? null : Number(v); }), mode: k.mode === 'chair' ? 'chair' : 'walk' };
   if (!out.id) out.id = uid();
+  out.folderId = (r.folderId === undefined || r.folderId === null) ? '' : String(r.folderId);
   ['name','birth','age','disability','evalDate','evaluator','footer','gmfcs','fac','problem','plan'].forEach(function (f) { if (out[f] === undefined || out[f] === null) out[f] = base[f]; out[f] = String(out[f]); });
   return out;
 }
@@ -1662,7 +1703,7 @@ if (typeof globalThis !== 'undefined') {
   var $$ = function (s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); };
   function esc(s) { return String(s === undefined || s === null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 
-  var state = { clients: [], currentId: null, search: '', deletedIds: {}, orderUpdatedAt: 0 };
+  var state = { clients: [], currentId: null, search: '', deletedIds: {}, orderUpdatedAt: 0, folders: [], deletedFolderIds: {}, folderOrderUpdatedAt: 0 };
   var storageOK = true;
 
   /* ---------- 이용인 순서 ---------- */
@@ -1687,6 +1728,7 @@ if (typeof globalThis !== 'undefined') {
     return result;
   }
 
+  var migratedOnLoad = false;
   function loadState() {
     try {
       var raw = localStorage.getItem(APP_KEY);
@@ -1700,13 +1742,26 @@ if (typeof globalThis !== 'undefined') {
           if (obj.deletedIds && typeof obj.deletedIds === 'object') {
             Object.keys(obj.deletedIds).forEach(function (id) { var t = Number(obj.deletedIds[id]); if (t > 0) state.deletedIds[id] = t; });
           }
+          var fm = mergeFolders(obj.folders, obj.deletedFolderIds, obj.folderOrder, obj.folderOrderUpdatedAt, [], {}, [], 0);
+          state.folders = fm.folders; state.deletedFolderIds = fm.deletedFolderIds; state.folderOrderUpdatedAt = fm.folderOrderUpdatedAt;
+          state.pendingArchives = Array.isArray(obj.archives) ? obj.archives : null;
+          state.pendingArchiveDeleted = readTombstones(obj.deletedArchiveIds);
         }
       }
     } catch (e) { storageOK = false; }
     loadDefaults();
     state.clients.forEach(function (c) { c.evaluator = DEFAULT_EVALUATOR; c.footer = DEFAULT_FOOTER; });
+    if (state.pendingArchives) {
+      // 삭제된 보관본은 변환하지 않음
+      var pend = state.pendingArchives.filter(function (a) { var d = a && state.pendingArchiveDeleted[String(a.id)]; return !(d && d >= (ts(a.archivedAt) || 1)); });
+      migrateArchives(pend);
+      migratedOnLoad = true;
+      state.pendingArchives = null; state.pendingArchiveDeleted = null;
+    }
+    sanitizeFolderRefs();
     if (!state.clients.length) { var r = freshRecord(); state.clients.push(r); state.currentId = r.id; }
     if (!current()) state.currentId = state.clients[0].id;
+    expandFolderOfActive();
   }
   /* ---------- 기기별 기본값 (평가자 / 기관명) : 이 브라우저 localStorage에만 저장 ---------- */
   var DEFAULTS_KEY = 'ptChartAuto.defaults.v1';
@@ -1747,7 +1802,7 @@ if (typeof globalThis !== 'undefined') {
   var saveTimer = null;
   function saveNow() {
     try {
-      localStorage.setItem(APP_KEY, JSON.stringify({ version: 1, currentId: state.currentId, clients: state.clients, deletedIds: state.deletedIds || {}, clientOrder: clientIds(), orderUpdatedAt: orderTime(state.orderUpdatedAt) }));
+      localStorage.setItem(APP_KEY, JSON.stringify({ version: 1, currentId: state.currentId, clients: state.clients, deletedIds: state.deletedIds || {}, clientOrder: clientIds(), orderUpdatedAt: orderTime(state.orderUpdatedAt), folders: state.folders || [], deletedFolderIds: state.deletedFolderIds || {}, folderOrder: folderIds(), folderOrderUpdatedAt: orderTime(state.folderOrderUpdatedAt) }));
       setStatus('자동 저장됨 ' + new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit' }), false, 'saved');
     } catch (e) {
       storageOK = false;
@@ -2184,22 +2239,41 @@ if (typeof globalThis !== 'undefined') {
   var clientDrag = null;
   function renderList() {
     if (clientDrag) { clientDrag.pendingRender = true; return; }
+    closeFolderMenuSafe();
     var q = state.search.trim().toLowerCase();
-    var list = displayedClients().filter(function (c) { return !q || (c.name || '').toLowerCase().indexOf(q) >= 0 || (c.disability || '').toLowerCase().indexOf(q) >= 0; });
+    var folders = state.folders || [];
+    var match = function (c) { return !q || (c.name || '').toLowerCase().indexOf(q) >= 0 || (c.disability || '').toLowerCase().indexOf(q) >= 0; };
+    var all = groupedClients();
+    var list = all.filter(match);
     var sortable = !q && state.clients.length > 1;
     var h = '';
     if (q && state.clients.length > 1) h += '<li class="reorderhint">검색 중에는 순서를 바꿀 수 없습니다. 검색어를 지워 주세요.</li>';
     if (!list.length) h += '<li class="empty">검색 결과가 없습니다.</li>';
-    list.forEach(function (c) {
-      var birthTag = c.birth ? '<span class="cbirth" title="생년월일">(' + esc(c.birth) + ')</span>' : '';
-      var initial = (c.name || '?').trim().charAt(0) || '?';
-      var reorderId = esc(c.id);
-      var reorderName = esc(c.name || '(이름 없음)');
-      var reorderIndex = list.indexOf(c);
-      var grip = sortable ? '<span class="cgrip" draggable="true" title="드래그하여 순서 변경" aria-hidden="true"><svg width="10" height="16" viewBox="0 0 10 16" fill="currentColor"><circle cx="3" cy="3" r="1.2"/><circle cx="7" cy="3" r="1.2"/><circle cx="3" cy="8" r="1.2"/><circle cx="7" cy="8" r="1.2"/><circle cx="3" cy="13" r="1.2"/><circle cx="7" cy="13" r="1.2"/></svg></span>' : '';
-      var moves = sortable ? '<span class="cmove"><button type="button" class="cmovebtn" data-move="up" data-reorder="' + reorderId + '" title="위로 이동" aria-label="' + reorderName + ' 위로 이동"' + (reorderIndex === 0 ? ' disabled' : '') + '><span aria-hidden="true">▲</span></button><button type="button" class="cmovebtn" data-move="down" data-reorder="' + reorderId + '" title="아래로 이동" aria-label="' + reorderName + ' 아래로 이동"' + (reorderIndex === list.length - 1 ? ' disabled' : '') + '><span aria-hidden="true">▼</span></button></span>' : '';
-      h += '<li class="client' + (sortable ? ' sortable' : '') + (c.id === state.currentId ? ' active' : '') + '" data-id="' + c.id + '">' + grip + '<button type="button" class="clientbtn" data-act="switch" data-id="' + c.id + '"><span class="avatar">' + esc(initial) + '</span><span class="cinfo"><span class="cname"><span class="cname-txt">' + esc(c.name || '(이름 없음)') + '</span>' + birthTag + '</span><span class="cmeta">' + esc(c.evalDate || '') + (c.disability ? ' · ' + esc(c.disability) : '') + '</span></span></button>' + moves + '<span class="cacts"><button type="button" class="iconbtn" data-act="dup" data-id="' + c.id + '" title="복제" aria-label="복제"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg></button><button type="button" class="iconbtn danger" data-act="del" data-id="' + c.id + '" title="삭제" aria-label="삭제"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button></span></li>';
-    });
+    if (q || !folders.length) {
+      list.forEach(function (c, i) {
+        h += clientRowHtml(c, { sortable: sortable, search: !!q, first: i === 0, last: i === list.length - 1 });
+      });
+    } else {
+      var groups = [{ id: '', list: all.filter(function (c) { return !clientFolderId(c); }) }];
+      folders.forEach(function (f) { groups.push({ id: f.id, folder: f, list: all.filter(function (c) { return clientFolderId(c) === f.id; }) }); });
+      groups.forEach(function (g) {
+        var rows = g.list.map(function (c, i) {
+          return clientRowHtml(c, { sortable: sortable, search: false, first: i === 0, last: i === g.list.length - 1 });
+        }).join('');
+        if (!g.id) {
+          if (g.list.length) h += '<li class="folderlabel" data-fdrop="none">폴더 없음</li>' + rows;
+          else h += '<li class="folderlabel" data-fdrop="none">폴더 없음</li>';
+          return;
+        }
+        var f = g.folder;
+        var collapsed = !!f.collapsed;
+        h += '<li class="folder' + (collapsed ? ' collapsed' : '') + '" data-fid="' + esc(f.id) + '"><div class="folderhead" data-fid="' + esc(f.id) + '">' +
+          '<button type="button" class="foldertoggle" data-folder-toggle="' + esc(f.id) + '" aria-expanded="' + (!collapsed) + '" title="' + (collapsed ? '폴더 펼치기' : '폴더 접기') + '"><span class="fchev" aria-hidden="true">▼</span><span class="ficon">' + folderIconSvg() + '</span><span class="fname">' + esc(f.name) + '</span><span class="fcount">' + g.list.length + '</span></button>' +
+          '<button type="button" class="fmenu-btn" data-fid="' + esc(f.id) + '" aria-haspopup="menu" aria-expanded="false" title="폴더 메뉴" aria-label="' + esc(f.name) + ' 폴더 메뉴">⋯</button></div>';
+        if (!collapsed) h += '<ul class="folderbody">' + (rows || '<li class="folderempty">비어 있음 · 이용인의 폴더 버튼으로 넣을 수 있어요</li>') + '</ul>';
+        h += '</li>';
+      });
+    }
     $('#clientList').innerHTML = h;
     $('#clientCount').textContent = state.clients.length + '명';
   }
@@ -2273,13 +2347,13 @@ if (typeof globalThis !== 'undefined') {
     setTimeout(function () { document.body.removeChild(a); URL.revokeObjectURL(url); }, 4000);
   }
 
-  function exportHwpx(targetRecs) {
-    var recs = Array.isArray(targetRecs) && targetRecs.length ? targetRecs.slice() : state.clients.slice();
+  function exportHwpx(targetRecs, fileNameOverride) {
+    var recs = Array.isArray(targetRecs) && targetRecs.length ? targetRecs.slice() : allRecords();
     try {
       saveNow();
       var bytes = recs.length <= 1 ? generateHwpx(recs[0] || current()) : generateHwpxAll(recs);
       var blob = new Blob([bytes], { type: 'application/hwp+zip' });
-      var fn = exportAllFileName(recs.length ? recs : [current()]);
+      var fn = fileNameOverride || exportAllFileName(recs.length ? recs : [current()]);
       downloadBlob(blob, fn);
       toast(recs.length >= 2 ? '전체 ' + recs.length + '명 평가표를 HWPX로 저장했습니다.' : 'HWPX 저장: ' + fn);
     } catch (e) {
@@ -2289,7 +2363,7 @@ if (typeof globalThis !== 'undefined') {
   }
   function exportBackup() {
     saveNow();
-    var data = { app: 'ptChartAuto', version: 1, exportedAt: new Date().toISOString(), currentId: state.currentId, clients: state.clients, deletedIds: state.deletedIds || {}, clientOrder: clientIds(), orderUpdatedAt: orderTime(state.orderUpdatedAt) };
+    var data = { app: 'ptChartAuto', version: 1, exportedAt: new Date().toISOString(), currentId: state.currentId, clients: state.clients, deletedIds: state.deletedIds || {}, clientOrder: clientIds(), orderUpdatedAt: orderTime(state.orderUpdatedAt), folders: state.folders || [], deletedFolderIds: state.deletedFolderIds || {}, folderOrder: folderIds(), folderOrderUpdatedAt: orderTime(state.folderOrderUpdatedAt) };
     var blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
     downloadBlob(blob, '물리치료평가표_전체백업_' + todayStr() + '.json');
     toast('전체 백업 파일을 저장했습니다 (' + state.clients.length + '명)');
@@ -2306,6 +2380,9 @@ if (typeof globalThis !== 'undefined') {
         var incomingOrderTime = (!Array.isArray(obj)) ? orderTime(obj.orderUpdatedAt) : 0;
         if (incomingOrderTime && Array.isArray(obj.clientOrder)) incoming = applyClientOrder(incoming, obj.clientOrder);
         var incomingDeleted = (!Array.isArray(obj) && obj.deletedIds && typeof obj.deletedIds === 'object') ? obj.deletedIds : {};
+        var incomingHasFolders = !Array.isArray(obj) && Array.isArray(obj.folders);
+        var incomingArchives = (!Array.isArray(obj) && Array.isArray(obj.archives)) ? obj.archives : [];
+        var incomingArchDeleted = (!Array.isArray(obj)) ? readTombstones(obj.deletedArchiveIds) : {};
       } catch (e) {
         toast('백업 파일을 읽을 수 없습니다. ' + (e && e.message ? e.message : e), 'bad');
         return;
@@ -2348,6 +2425,25 @@ if (typeof globalThis !== 'undefined') {
             state.orderUpdatedAt = incomingOrderTime;
           }
         }
+        if (incomingHasFolders || incomingArchives.length) {
+          var fm;
+          if (mode === 'replace' && incomingHasFolders) {
+            var idel = readTombstones(state.deletedFolderIds);
+            readTombstones(obj.deletedFolderIds) && Object.keys(readTombstones(obj.deletedFolderIds)).forEach(function (id) { var t = readTombstones(obj.deletedFolderIds)[id]; if (!(id in idel) || t > idel[id]) idel[id] = t; });
+            var keepF = {};
+            normalizeFolders(obj.folders).forEach(function (f) { keepF[f.id] = 1; });
+            state.folders.forEach(function (f) { if (!keepF[f.id]) idel[f.id] = Math.max(Date.now(), f.updatedAt + 1); });
+            fm = mergeFolders(obj.folders, idel, obj.folderOrder, Math.max(Date.now(), orderTime(obj.folderOrderUpdatedAt) + 1), [], {}, [], 0);
+          } else {
+            fm = mergeFolders(state.folders, state.deletedFolderIds, folderIds(), state.folderOrderUpdatedAt, incomingHasFolders ? obj.folders : [], obj.deletedFolderIds, obj.folderOrder, obj.folderOrderUpdatedAt);
+          }
+          state.folders = fm.folders; state.deletedFolderIds = fm.deletedFolderIds; state.folderOrderUpdatedAt = fm.folderOrderUpdatedAt;
+        }
+        if (incomingArchives.length) {
+          var pendA = incomingArchives.filter(function (x) { var d = x && incomingArchDeleted[String(x.id)]; return !(d && d >= (ts(x.archivedAt) || 1)); });
+          migrateArchives(pendA);
+        }
+        sanitizeFolderRefs();
         if (!state.clients.length) state.clients.push(freshRecord());
         if (!current()) state.currentId = state.clients[0].id;
         saveNow(); renderList(); renderForm(); renderPrintAll();
@@ -2450,14 +2546,16 @@ if (typeof globalThis !== 'undefined') {
   var printRestoreTimer = null;
   var printScopePending = null;
   function safeFilePart(s) { return String(s || '').replace(/[\\/:*?"<>|]/g, '').replace(/\s+/g, ' ').trim(); }
-  function allRecords() { return state.clients.slice(); }
+  function allRecords() { return (state.folders || []).length ? groupedClients() : state.clients.slice(); }
   function renderPrintAll() { renderPrint(allRecords()); }
   function bulkTitle(recs) {
+    if (printTitleOverride) return printTitleOverride;
     if (recs.length === 1) return '물리치료평가표_' + (safeFilePart(recs[0].name) || '이름미입력') + '_' + (recs[0].evalDate || todayStr());
     return '물리치료평가표_전체_' + recs.length + '명_' + todayStr();
   }
   function restoreAfterPrint() {
     printScopePending = null;
+    printTitleOverride = null;
     if (printTitleSaved === null) return;
     document.title = printTitleSaved; printTitleSaved = null;
     clearTimeout(printRestoreTimer);
@@ -2470,9 +2568,11 @@ if (typeof globalThis !== 'undefined') {
     document.title = bulkTitle(recs);
   }
   function preparePrintAll() {
+    if (!printScopePending) printTitleOverride = null;
     preparePrint(printScopePending || allRecords());
   }
   function requestPrint(targetRecs) {
+    if (!scopedPrintPending) printTitleOverride = null;
     printScopePending = Array.isArray(targetRecs) && targetRecs.length ? targetRecs.slice() : allRecords();
     preparePrint(printScopePending);
     setTimeout(function () {
@@ -2480,6 +2580,364 @@ if (typeof globalThis !== 'undefined') {
       clearTimeout(printRestoreTimer);
       printRestoreTimer = setTimeout(restoreAfterPrint, 60000);
     }, 60);
+  }
+
+
+  /* ---------- 폴더 ---------- */
+  var printTitleOverride = null;
+  var scopedPrintPending = false;
+  var folderMenuId = null;
+
+  function folderIdNew() { return 'f' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+  function cloneJson(x) { return JSON.parse(JSON.stringify(x)); }
+  function readTombstones(obj) {
+    var out = {};
+    if (obj && typeof obj === 'object') Object.keys(obj).forEach(function (id) { var t = ts(obj[id]); if (t) out[id] = t; });
+    return out;
+  }
+  function normalizeFolder(f) {
+    if (!f || typeof f !== 'object' || !f.id) return null;
+    return { id: String(f.id), name: String(f.name || '').trim() || '폴더', collapsed: !!f.collapsed, updatedAt: ts(f.updatedAt) || 1 };
+  }
+  function normalizeFolders(arr) { return Array.isArray(arr) ? arr.map(normalizeFolder).filter(Boolean) : []; }
+  function folderIds() { return (state.folders || []).map(function (f) { return f.id; }); }
+  function findFolder(id) { return (state.folders || []).filter(function (f) { return f.id === id; })[0] || null; }
+  function clientFolderId(c) {
+    var fid = c && c.folderId ? String(c.folderId) : '';
+    return fid && findFolder(fid) ? fid : '';
+  }
+  function folderClients(fid) { return displayedClients().filter(function (c) { return clientFolderId(c) === fid; }); }
+  function applyFolderOrder(folders, ids) {
+    var byId = {}, seen = {}, out = [];
+    folders.forEach(function (f) { byId[f.id] = f; });
+    (ids || []).forEach(function (id) { if (byId[id] && !seen[id]) { out.push(byId[id]); seen[id] = true; } });
+    folders.forEach(function (f) { if (!seen[f.id]) { out.push(f); seen[f.id] = true; } });
+    return out;
+  }
+  function nextFolderOrderTime() { return Math.max(Date.now(), orderTime(state.folderOrderUpdatedAt) + 1); }
+  /* 폴더 병합: 같은 폴더는 updatedAt이 최근인 쪽, 삭제 기록(묘비)이 더 늦으면 삭제 유지, 순서는 folderOrderUpdatedAt이 최근인 쪽 */
+  function mergeFolders(lf, ld, lo, lt, rf, rd, ro, rt) {
+    var deleted = {};
+    [ld || {}, rd || {}].forEach(function (m) {
+      Object.keys(m).forEach(function (id) { var t = ts(m[id]); if (t && (!(id in deleted) || t > deleted[id])) deleted[id] = t; });
+    });
+    var map = {}, order = [];
+    normalizeFolders(lf).concat(normalizeFolders(rf)).forEach(function (f) {
+      if (!(f.id in map)) { map[f.id] = f; order.push(f.id); }
+      else if (f.updatedAt > map[f.id].updatedAt) map[f.id] = f;
+    });
+    var folders = order.map(function (id) { return map[id]; }).filter(function (f) { return !(deleted[f.id] && deleted[f.id] >= f.updatedAt); });
+    lt = orderTime(lt); rt = orderTime(rt);
+    var chosen = rt > lt ? (Array.isArray(ro) ? ro : []) : (Array.isArray(lo) ? lo : []);
+    folders = applyFolderOrder(folders, chosen);
+    return { folders: folders, deletedFolderIds: deleted, folderOrderUpdatedAt: Math.max(lt, rt) };
+  }
+  /* 예전 보관함(archives) 데이터를 "{연도}년 보관" 폴더로 옮김. 여러 기기에서 변환해도 같은 id가 되도록 결정적으로 만듦 */
+  function migrateArchives(archives) {
+    if (!Array.isArray(archives) || !archives.length) return false;
+    var changed = false;
+    archives.slice().sort(function (a, b) { return (Number(b && b.year) || 0) - (Number(a && a.year) || 0); }).forEach(function (a) {
+      if (!a || typeof a !== 'object') return;
+      var year = parseInt(a.year, 10);
+      if (!(year >= 1900 && year <= 2999)) return;
+      var fid = 'fa_' + String(a.id || year);
+      var at = ts(a.archivedAt) || 1;
+      if (state.deletedFolderIds[fid] && state.deletedFolderIds[fid] >= at) return;
+      if (!findFolder(fid)) {
+        state.folders.push({ id: fid, name: year + '년 보관', collapsed: false, updatedAt: at });
+        changed = true;
+      }
+      (Array.isArray(a.clients) ? a.clients : []).forEach(function (c, i) {
+        var n = normalizeRecord(cloneJson(c || {}));
+        n.id = 'mig_' + String(a.id || year) + '_' + String((c && c.id) || i);
+        if (state.clients.some(function (x) { return x.id === n.id; })) return;
+        if (state.deletedIds[n.id]) return;
+        n.folderId = fid;
+        n.updatedAt = Math.max(ts(n.updatedAt), at);
+        n.evaluator = DEFAULT_EVALUATOR; n.footer = DEFAULT_FOOTER;
+        state.clients.push(n);
+        changed = true;
+      });
+    });
+    return changed;
+  }
+  function sanitizeFolderRefs() {
+    state.clients.forEach(function (c) { if (c.folderId && !findFolder(String(c.folderId))) c.folderId = ''; if (c.folderId === undefined || c.folderId === null) c.folderId = ''; });
+  }
+  function expandFolderOfActive() {
+    var c = current();
+    if (!c) return;
+    var fid = clientFolderId(c);
+    var f = fid && findFolder(fid);
+    if (f && f.collapsed) { f.collapsed = false; f.updatedAt = Math.max(Date.now(), f.updatedAt + 1); }
+  }
+
+  /* 화면 표시 순서: 폴더 없음 먼저, 그다음 폴더 순서대로 (각 그룹 안에서는 기존 상대 순서 유지) */
+  function groupedClients() {
+    var all = displayedClients();
+    if (!(state.folders || []).length) return all;
+    var out = all.filter(function (c) { return !clientFolderId(c); });
+    state.folders.forEach(function (f) { all.forEach(function (c) { if (clientFolderId(c) === f.id) out.push(c); }); });
+    return out;
+  }
+
+  function folderIconSvg() {
+    return '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>';
+  }
+  function clientRowHtml(c, opts) {
+    var sortable = opts.sortable;
+    var birthTag = c.birth ? '<span class="cbirth" title="생년월일">(' + esc(c.birth) + ')</span>' : '';
+    var initial = (c.name || '?').trim().charAt(0) || '?';
+    var reorderId = esc(c.id);
+    var reorderName = esc(c.name || '(이름 없음)');
+    var grip = sortable ? '<span class="cgrip" draggable="true" title="드래그하여 순서 변경 (폴더 머리글에 놓으면 폴더로 이동)" aria-hidden="true"><svg width="10" height="16" viewBox="0 0 10 16" fill="currentColor"><circle cx="3" cy="3" r="1.2"/><circle cx="7" cy="3" r="1.2"/><circle cx="3" cy="8" r="1.2"/><circle cx="7" cy="8" r="1.2"/><circle cx="3" cy="13" r="1.2"/><circle cx="7" cy="13" r="1.2"/></svg></span>' : '';
+    var moves = sortable ? '<span class="cmove"><button type="button" class="cmovebtn" data-move="up" data-reorder="' + reorderId + '" title="위로 이동" aria-label="' + reorderName + ' 위로 이동"' + (opts.first ? ' disabled' : '') + '><span aria-hidden="true">▲</span></button><button type="button" class="cmovebtn" data-move="down" data-reorder="' + reorderId + '" title="아래로 이동" aria-label="' + reorderName + ' 아래로 이동"' + (opts.last ? ' disabled' : '') + '><span aria-hidden="true">▼</span></button></span>' : '';
+    var fid = clientFolderId(c);
+    var f = fid && findFolder(fid);
+    var folderTag = opts.search && f ? '<span class="cfolder" title="폴더">📁 ' + esc(f.name) + '</span>' : '';
+    var folderBtn = (state.folders || []).length ? '<button type="button" class="iconbtn folderbtn" data-folder-act="pick" data-id="' + reorderId + '" title="폴더로 이동" aria-label="' + reorderName + ' 폴더로 이동"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 10v5M9.5 12.5h5"/></svg></button>' : '';
+    return '<li class="client' + (sortable ? ' sortable' : '') + (c.id === state.currentId ? ' active' : '') + '" data-id="' + c.id + '">' + grip + '<button type="button" class="clientbtn" data-act="switch" data-id="' + c.id + '"><span class="avatar">' + esc(initial) + '</span><span class="cinfo"><span class="cname"><span class="cname-txt">' + esc(c.name || '(이름 없음)') + '</span>' + birthTag + folderTag + '</span><span class="cmeta">' + esc(c.evalDate || '') + (c.disability ? ' · ' + esc(c.disability) : '') + '</span></span></button>' + moves + '<span class="cacts">' + folderBtn + '<button type="button" class="iconbtn" data-act="dup" data-id="' + c.id + '" title="복제" aria-label="복제"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg></button><button type="button" class="iconbtn danger" data-act="del" data-id="' + c.id + '" title="삭제" aria-label="삭제"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button></span></li>';
+  }
+
+  /* ---------- 폴더 이름 입력 / 폴더 선택 창 (기존 모달 사용) ---------- */
+  function folderNameModal(title, initial, okLabel) {
+    var p = openModal({ title: title, message: '', buttons: [
+      { label: '취소', value: null },
+      { label: okLabel || '확인', value: 'ok', kind: 'primary' }
+    ] });
+    var msg = $('#modalMsg');
+    msg.innerHTML = '<input type="text" class="finput" id="folderNameInput" maxlength="40" autocomplete="off" placeholder="예: 2026년" aria-label="폴더 이름">';
+    var inp = $('#folderNameInput');
+    inp.value = initial || '';
+    setTimeout(function () { inp.focus(); inp.select(); }, 30);
+    inp.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); e.stopPropagation(); var ok = $('#modalBtns .btn.primary'); if (ok) ok.click(); }
+    });
+    return p.then(function (v) {
+      var name = String(inp.value || '').trim();
+      msg.innerHTML = '';
+      if (v !== 'ok') return null;
+      return name || null;
+    });
+  }
+  function folderPickModal(c) {
+    var curFid = clientFolderId(c);
+    var h = '<div class="fpick"><button type="button" class="btn' + (!curFid ? ' cur' : '') + '" data-pick=""><span aria-hidden="true">📄</span><span class="fn">폴더 없음</span>' + (!curFid ? '<span class="fc">현재</span>' : '') + '</button>';
+    (state.folders || []).forEach(function (f) {
+      var n = folderClients(f.id).length;
+      h += '<button type="button" class="btn' + (curFid === f.id ? ' cur' : '') + '" data-pick="' + esc(f.id) + '"><span class="ficon" aria-hidden="true">' + folderIconSvg() + '</span><span class="fn">' + esc(f.name) + '</span><span class="fc">' + (curFid === f.id ? '현재' : n + '명') + '</span></button>';
+    });
+    h += '</div>';
+    var p = openModal({ title: '"' + (c.name || '(이름 없음)') + '" 폴더로 이동', message: '', buttons: [{ label: '취소', value: null }] });
+    var msg = $('#modalMsg');
+    msg.innerHTML = h;
+    var chosen;
+    var handler = function (e) {
+      var b = e.target.closest('[data-pick]');
+      if (!b) return;
+      e.stopPropagation();
+      chosen = b.getAttribute('data-pick');
+      closeModal('picked');
+    };
+    msg.addEventListener('click', handler);
+    return p.then(function (v) {
+      msg.removeEventListener('click', handler);
+      msg.innerHTML = '';
+      return v === 'picked' ? chosen : undefined;
+    });
+  }
+
+  function moveClientToFolder(cid, fid) {
+    var c = state.clients.filter(function (x) { return x.id === cid; })[0];
+    if (!c) return;
+    fid = fid && findFolder(fid) ? fid : '';
+    if (clientFolderId(c) === fid) return;
+    c.folderId = fid;
+    c.updatedAt = Math.max(Date.now(), ts(c.updatedAt) + 1);
+    var f = fid && findFolder(fid);
+    if (f && f.collapsed && c.id === state.currentId) { f.collapsed = false; f.updatedAt = Math.max(Date.now(), f.updatedAt + 1); }
+    saveNow(); renderList(); renderPrintAll();
+    toast('"' + (c.name || '(이름 없음)') + '" 이용인을 ' + (f ? '"' + f.name + '" 폴더로' : '폴더 없음으로') + ' 옮겼습니다.');
+  }
+
+  function createFolder() {
+    folderNameModal('새 폴더', '', '만들기').then(function (name) {
+      if (!name) return;
+      var f = { id: folderIdNew(), name: name, collapsed: false, updatedAt: Date.now() };
+      state.folders.push(f);
+      state.folderOrderUpdatedAt = nextFolderOrderTime();
+      saveNow(); renderList();
+      toast('"' + name + '" 폴더를 만들었습니다.');
+    });
+  }
+  function renameFolder(f) {
+    folderNameModal('폴더 이름 변경', f.name, '변경').then(function (name) {
+      if (!name || name === f.name) return;
+      f.name = name;
+      f.updatedAt = Math.max(Date.now(), f.updatedAt + 1);
+      saveNow(); renderList();
+    });
+  }
+  function deleteFolder(f) {
+    var members = state.clients.filter(function (c) { return clientFolderId(c) === f.id; });
+    openModal({ title: '폴더 삭제', message: '"' + f.name + '" 폴더를 삭제할까요?' + (members.length ? ' 폴더 안의 이용인 ' + members.length + '명은 기본적으로 삭제되지 않고 "폴더 없음"으로 옮겨집니다.' : ''), buttons: members.length ? [
+      { label: '취소', value: null },
+      { label: '이용인도 함께 삭제', value: 'all', kind: 'danger-outline' },
+      { label: '폴더만 삭제 (이용인 유지)', value: 'keep', kind: 'primary' }
+    ] : [
+      { label: '취소', value: null },
+      { label: '삭제', value: 'keep', kind: 'danger' }
+    ] }).then(function (v) {
+      if (!v) return null;
+      if (v === 'all') return confirmModal('이용인도 함께 삭제', '"' + f.name + '" 폴더와 이용인 ' + members.length + '명의 평가 기록을 모두 삭제할까요? 되돌릴 수 없습니다.', '모두 삭제', true).then(function (ok) { return ok ? 'all' : null; });
+      return v;
+    }).then(function (v) {
+      if (!v) return;
+      var now = Date.now();
+      members = state.clients.filter(function (c) { return clientFolderId(c) === f.id; });
+      if (v === 'all') {
+        var ids = {};
+        members.forEach(function (c) { ids[c.id] = 1; state.deletedIds[c.id] = now; });
+        state.clients = state.clients.filter(function (c) { return !ids[c.id]; });
+      } else {
+        members.forEach(function (c) { c.folderId = ''; c.updatedAt = Math.max(now, ts(c.updatedAt) + 1); });
+      }
+      state.folders = state.folders.filter(function (x) { return x.id !== f.id; });
+      state.deletedFolderIds[f.id] = Math.max(now, f.updatedAt + 1);
+      state.folderOrderUpdatedAt = nextFolderOrderTime();
+      if (!state.clients.length) state.clients.push(freshRecord());
+      if (!current()) state.currentId = state.clients[0].id;
+      saveNow(); renderList(); renderForm(); renderPrintAll();
+      toast(v === 'all' ? '폴더와 이용인을 삭제했습니다.' : '폴더를 삭제했습니다. 이용인은 "폴더 없음"으로 옮겼습니다.');
+    });
+  }
+
+  function folderTitle(f, recs) {
+    var nm = safeFilePart(f.name) || '폴더';
+    if (recs.length === 1) return '물리치료평가표_' + nm + '_' + (safeFilePart(recs[0].name) || '이름미입력') + '_' + (recs[0].evalDate || '');
+    return '물리치료평가표_' + nm + '_' + recs.length + '명';
+  }
+  function folderHwpxName(f, recs) {
+    var nm = safeFileName(f.name) || '폴더';
+    if (recs.length === 1) return '물리치료평가표_' + nm + '_' + (safeFileName(recs[0].name) || '이름없음') + '_' + (safeFileName(recs[0].evalDate) || '날짜없음') + '.hwpx';
+    return '물리치료평가표_' + nm + '_' + recs.length + '명.hwpx';
+  }
+  function printFolder(f) {
+    var recs = folderClients(f.id);
+    if (!recs.length) { toast('이 폴더에 이용인이 없습니다.', 'bad'); return; }
+    scopedPrintPending = true;
+    printTitleOverride = folderTitle(f, recs);
+    try { requestPrint(recs.slice()); } finally { scopedPrintPending = false; }
+  }
+  function exportFolderHwpx(f) {
+    var recs = folderClients(f.id);
+    if (!recs.length) { toast('이 폴더에 이용인이 없습니다.', 'bad'); return; }
+    exportHwpx(recs.slice(), folderHwpxName(f, recs));
+  }
+
+  function closeFolderMenuSafe() { try { closeFolderMenu(); } catch (e) { /* ignore */ } }
+  function closeFolderMenu() {
+    var m = $('#folderMenu');
+    if (m) m.remove();
+    folderMenuId = null;
+    $$('.fmenu-btn[aria-expanded=true]').forEach(function (b) { b.setAttribute('aria-expanded', 'false'); });
+  }
+  function openFolderMenu(btn, fid) {
+    if (folderMenuId === fid) { closeFolderMenu(); return; }
+    closeFolderMenu();
+    var f = findFolder(fid);
+    if (!f) return;
+    folderMenuId = fid;
+    btn.setAttribute('aria-expanded', 'true');
+    var m = document.createElement('div');
+    m.className = 'fmenu'; m.id = 'folderMenu'; m.setAttribute('role', 'menu');
+    m.innerHTML = '<button type="button" role="menuitem" data-fmenu="rename">이름 변경</button>' +
+      '<button type="button" role="menuitem" data-fmenu="print">이 폴더 인쇄/PDF</button>' +
+      '<button type="button" role="menuitem" data-fmenu="hwpx">이 폴더 HWPX 저장</button>' +
+      '<button type="button" role="menuitem" class="danger" data-fmenu="delete">폴더 삭제</button>';
+    document.body.appendChild(m);
+    var r = btn.getBoundingClientRect();
+    var mw = m.offsetWidth, mh = m.offsetHeight;
+    var left = Math.min(Math.max(8, r.right - mw), window.innerWidth - mw - 8);
+    var top = r.bottom + 4;
+    if (top + mh > window.innerHeight - 8) top = Math.max(8, r.top - mh - 4);
+    m.style.left = left + 'px'; m.style.top = top + 'px';
+    m.addEventListener('click', function (e) {
+      var b = e.target.closest('[data-fmenu]');
+      if (!b) return;
+      e.stopPropagation();
+      var a = b.getAttribute('data-fmenu');
+      var ff = findFolder(fid);
+      closeFolderMenu();
+      if (!ff) return;
+      if (a === 'rename') renameFolder(ff);
+      else if (a === 'print') printFolder(ff);
+      else if (a === 'hwpx') exportFolderHwpx(ff);
+      else if (a === 'delete') deleteFolder(ff);
+    });
+  }
+
+  function bindFolders() {
+    var ul = $('#clientList');
+    if (!ul) return;
+    ul.addEventListener('click', function (e) {
+      var t = e.target;
+      if (!t || !t.closest) return;
+      var mb = t.closest('.fmenu-btn');
+      if (mb) { e.preventDefault(); e.stopPropagation(); openFolderMenu(mb, mb.getAttribute('data-fid')); return; }
+      var tg = t.closest('[data-folder-toggle]');
+      if (tg) {
+        e.preventDefault(); e.stopPropagation();
+        var f = findFolder(tg.getAttribute('data-folder-toggle'));
+        if (!f) return;
+        f.collapsed = !f.collapsed;
+        f.updatedAt = Math.max(Date.now(), f.updatedAt + 1);
+        saveNow(); renderList();
+        var again = $('[data-folder-toggle="' + f.id + '"]'); if (again) again.focus({ preventScroll: true });
+        return;
+      }
+      var pb = t.closest('[data-folder-act="pick"]');
+      if (pb) {
+        e.preventDefault(); e.stopPropagation();
+        var c = state.clients.filter(function (x) { return x.id === pb.getAttribute('data-id'); })[0];
+        if (!c) return;
+        folderPickModal(c).then(function (fid) { if (fid !== undefined) moveClientToFolder(c.id, fid); });
+      }
+    });
+    document.addEventListener('click', function (e) {
+      if (!folderMenuId) return;
+      if (e.target.closest && (e.target.closest('#folderMenu') || e.target.closest('.fmenu-btn'))) return;
+      closeFolderMenu();
+    }, true);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && folderMenuId) closeFolderMenu(); });
+    window.addEventListener('resize', closeFolderMenu);
+    $('#sidebar').addEventListener('scroll', closeFolderMenu, { passive: true });
+
+    // 데스크톱: 이용인 행을 폴더 머리글(또는 "폴더 없음" 표시)에 끌어다 놓으면 폴더 이동
+    function folderDropEl(e) {
+      var t = e.target;
+      if (!t || !t.closest) return null;
+      return t.closest('.folderhead') || t.closest('.folderlabel[data-fdrop]');
+    }
+    ul.addEventListener('dragover', function (e) {
+      if (!clientDrag) return;
+      var el = folderDropEl(e);
+      $$('#clientList .dropin').forEach(function (x) { if (x !== el) x.classList.remove('dropin'); });
+      if (el) { clearDropIndicators(); el.classList.add('dropin'); }
+    }, true);
+    ul.addEventListener('drop', function (e) {
+      if (!clientDrag) return;
+      var el = folderDropEl(e);
+      if (!el) return;
+      e.preventDefault(); e.stopPropagation();
+      var id = clientDrag.id;
+      var fid = el.classList.contains('folderhead') ? el.getAttribute('data-fid') : '';
+      clientDrag.pendingRender = true;
+      finishClientDrag();
+      $$('#clientList .dropin').forEach(function (x) { x.classList.remove('dropin'); });
+      if (!reorderFiltered()) moveClientToFolder(id, fid);
+    }, true);
+    ul.addEventListener('dragend', function () { $$('#clientList .dropin').forEach(function (x) { x.classList.remove('dropin'); }); }, true);
   }
 
   /* ---------- events ---------- */
@@ -2547,11 +3005,17 @@ if (typeof globalThis !== 'undefined') {
       if (b.disabled || reorderFiltered()) return;
       var list = displayedClients();
       var id = b.getAttribute('data-reorder');
-      var from = list.findIndex(function (c) { return String(c.id) === id; });
       var dir = b.getAttribute('data-move');
-      var to = from + (dir === 'up' ? -1 : 1);
-      if (from < 0 || to < 0 || to >= list.length) return;
-      var tmp = list[from]; list[from] = list[to]; list[to] = tmp;
+      var me = list.filter(function (c) { return String(c.id) === id; })[0];
+      if (!me) return;
+      var fid = clientFolderId(me);
+      var group = list.filter(function (c) { return clientFolderId(c) === fid; });
+      var gi = group.indexOf(me);
+      var gj = gi + (dir === 'up' ? -1 : 1);
+      if (gj < 0 || gj >= group.length) return;
+      var other = group[gj];
+      var from = list.indexOf(me), to = list.indexOf(other);
+      list[from] = other; list[to] = me;
       commitClientOrder(list, id, e.detail === 0 ? dir : null);
     });
 
@@ -2617,10 +3081,18 @@ if (typeof globalThis !== 'undefined') {
       var from = list.findIndex(function (c) { return String(c.id) === id; });
       if (from < 0) return;
       var moved = list.splice(from, 1)[0];
-      var to = list.findIndex(function (c) { return String(c.id) === targetId; });
-      if (to < 0) return;
+      var target = list.filter(function (c) { return String(c.id) === targetId; })[0];
+      if (!target) return;
+      var to = list.indexOf(target);
       list.splice(to + (dt.after ? 1 : 0), 0, moved);
+      var tf = clientFolderId(target);
+      if ((state.folders || []).length && clientFolderId(moved) !== tf) {
+        moved.folderId = tf;
+        moved.updatedAt = Math.max(Date.now(), ts(moved.updatedAt) + 1);
+      }
+      var orderBefore = JSON.stringify(displayedClients().map(function (c) { return c.id; }));
       commitClientOrder(list, id, null);
+      if (orderBefore === JSON.stringify(displayedClients().map(function (c) { return c.id; }))) { saveNow(); renderList(); renderPrintAll(); }
     });
 
     ul.addEventListener('dragend', function (e) {
@@ -2799,7 +3271,7 @@ if (typeof globalThis !== 'undefined') {
       }
       var act = b.dataset.act;
       if (!act) return;
-      if (act === 'switch') { state.currentId = b.dataset.id; saveNow(); renderList(); renderForm(); openDrawer(false); window.scrollTo(0, 0); }
+      if (act === 'switch') { state.currentId = b.dataset.id; expandFolderOfActive(); saveNow(); renderList(); renderForm(); openDrawer(false); window.scrollTo(0, 0); }
       else if (act === 'new') { var n = freshRecord(); state.clients.push(n); state.currentId = n.id; saveNow(); renderList(); renderForm(); openDrawer(false); window.scrollTo(0, 0); var ni = $('[data-path="name"]'); if (ni && window.innerWidth > 768) ni.focus(); toast('추가했습니다'); }
       else if (act === 'saveDefaults') { saveDeviceDefaults(); }
       else if (act === 'dup') {
@@ -2827,6 +3299,7 @@ if (typeof globalThis !== 'undefined') {
       else if (act === 'exportHwpxCurrent') exportHwpx([current()]);
       else if (act === 'print') { requestPrint(); }
       else if (act === 'printCurrent') { requestPrint([current()]); }
+      else if (act === 'folderNew') createFolder();
       else if (act === 'backup') exportBackup();
       else if (act === 'restore') $('#importFile').click();
       else if (act === 'menu') openDrawer(!document.body.classList.contains('drawer-open'));
@@ -2962,7 +3435,7 @@ if (typeof globalThis !== 'undefined') {
   }
 
   function syncPayload() {
-    return { version: 1, updatedAt: Date.now(), clients: state.clients, deletedIds: state.deletedIds || {}, clientOrder: clientIds(), orderUpdatedAt: orderTime(state.orderUpdatedAt) };
+    return { version: 1, updatedAt: Date.now(), clients: state.clients, deletedIds: state.deletedIds || {}, clientOrder: clientIds(), orderUpdatedAt: orderTime(state.orderUpdatedAt), folders: state.folders || [], deletedFolderIds: state.deletedFolderIds || {}, folderOrder: folderIds(), folderOrderUpdatedAt: orderTime(state.folderOrderUpdatedAt) };
   }
   function readGistFile(gist) {
     var f = gist && gist.files && gist.files[SYNC_FILE];
@@ -3064,7 +3537,18 @@ if (typeof globalThis !== 'undefined') {
         if (mergedOrderTime > remoteOrderTime || !Array.isArray(remote.clientOrder) || JSON.stringify(mergedIds) !== JSON.stringify(remoteIds)) needPush = true;
       }
     }
-    return { clients: clients, deletedIds: deleted, orderUpdatedAt: mergedOrderTime, changed: changed, needPush: needPush };
+    var fm = mergeFolders(state.folders, state.deletedFolderIds, folderIds(), state.folderOrderUpdatedAt,
+      remote && remote.folders, remote && remote.deletedFolderIds, remote && remote.folderOrder, remote && remote.folderOrderUpdatedAt);
+    var foldChanged = JSON.stringify(fm.folders) !== JSON.stringify(state.folders || []) || JSON.stringify(fm.deletedFolderIds) !== JSON.stringify(state.deletedFolderIds || {}) || fm.folderOrderUpdatedAt !== orderTime(state.folderOrderUpdatedAt);
+    var remoteArchives = remote && Array.isArray(remote.archives) ? remote.archives : [];
+    if (remote) {
+      var rF = normalizeFolders(remote.folders);
+      var rFD = readTombstones(remote.deletedFolderIds);
+      if (!Array.isArray(remote.folders) && fm.folders.length) needPush = true;
+      else if (Array.isArray(remote.folders) && (JSON.stringify(rF) !== JSON.stringify(fm.folders) || JSON.stringify(rFD) !== JSON.stringify(fm.deletedFolderIds))) needPush = true;
+      if (remoteArchives.length) needPush = true;
+    }
+    return { clients: clients, deletedIds: deleted, orderUpdatedAt: mergedOrderTime, folders: fm.folders, deletedFolderIds: fm.deletedFolderIds, folderOrderUpdatedAt: fm.folderOrderUpdatedAt, changed: changed || remoteArchives.length > 0, migratedArchives: remoteArchives.length ? remoteArchives.filter(function (x) { var d = x && readTombstones(remote.deletedArchiveIds)[String(x.id)]; return !(d && d >= (ts(x.archivedAt) || 1)); }) : null, changed: changed || foldChanged || remoteArchives.length > 0, needPush: needPush };
   }
   function applyMerged(m) {
     if (!m.changed) return;
@@ -3077,6 +3561,9 @@ if (typeof globalThis !== 'undefined') {
       state.clients = m.clients;
       state.deletedIds = m.deletedIds;
       state.orderUpdatedAt = orderTime(m.orderUpdatedAt);
+      if (m.folders) { state.folders = m.folders; state.deletedFolderIds = m.deletedFolderIds || {}; state.folderOrderUpdatedAt = orderTime(m.folderOrderUpdatedAt); }
+      if (m.migratedArchives) migrateArchives(m.migratedArchives);
+      sanitizeFolderRefs();
       if (!state.clients.length) { var fr = freshRecord(); state.clients.push(fr); }
       if (!current()) state.currentId = state.clients[0].id;
       saveNow();
@@ -3265,6 +3752,8 @@ if (typeof globalThis !== 'undefined') {
     bindSync();
     setSyncState(gh.token ? 'ok' : 'off', '');
     bind();
+    bindFolders();
+    if (migratedOnLoad) { migratedOnLoad = false; saveNow(); }
     renderList();
     renderForm();
     updateActiveNav();
