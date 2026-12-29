@@ -600,6 +600,7 @@ input[type=date]::-webkit-calendar-picker-indicator{margin-left:auto}
   .pt.kmbi th{padding:2px 1px;line-height:1.2;white-space:nowrap}
   .pt.kmbi td:nth-child(2){text-align:left;padding-left:5px;white-space:nowrap}
   .pt.kmbi td{font-weight:normal}
+  .pt.kmbi .kmode{font-size:.86em;letter-spacing:-.03em;margin-left:1px}
   .pt .sum{background:#e8eef5!important;color:#0c2758;font-weight:bold;padding:3px}
   .pt.fac td{padding:3px 5px;background:#fffbeb!important}
   .pt tr.hl td{background:#fde68a!important;text-decoration:none!important;font-weight:bold}
@@ -2502,11 +2503,11 @@ if (typeof globalThis !== 'undefined') {
     if (S('amb')) R += '<div class="psub">이동 <i>Ambulation</i></div>';
     if (S('amb')) R += '<table class="pt amb"><colgroup><col style="width:32%"><col style="width:68%"></colgroup><tr><th>보장구 사용 유/무</th><td>' + v(r.amb.aid) + '</td></tr><tr><th>종류 및 빈도</th><td class="desc">' + (splitLines(r.amb.detail).map(esc).join('<br>') || '&nbsp;') + '</td></tr></table>';
     if (S('kmbi')) {
-    R += '<div class="psub">수정된바델지수 <i>K-MBI</i></div><table class="pt kmbi"><colgroup><col style="width:6%"><col style="width:29%"><col style="width:13%"><col style="width:13%"><col style="width:13%"><col style="width:13%"><col style="width:13%"></colgroup><tr><th></th><th>항목</th>' + KMBI_LEVELS.map(function (l) { return '<th>' + l.replace(' ', '<br>') + '</th>'; }).join('') + '</tr>';
+    R += '<div class="psub">수정된바델지수 <i>K-MBI</i></div><table class="pt kmbi"><colgroup><col style="width:6%"><col style="width:34%"><col style="width:12%"><col style="width:12%"><col style="width:12%"><col style="width:12%"><col style="width:12%"></colgroup><tr><th></th><th>항목</th>' + KMBI_LEVELS.map(function (l) { return '<th>' + l.replace(' ', '<br>') + '</th>'; }).join('') + '</tr>';
     for (var i = 0; i < 10; i++) {
       var nm = KMBI_ROWS[i].name;
       if (i === 8 && r.kmbi.mode === 'chair') nm = '휠체어/보행(휠체어)';
-      R += '<tr><th>' + (i + 1) + '</th><td>' + esc(nm) + '</td>';
+      R += '<tr><th>' + (i + 1) + '</th><td>' + (i === 8 && r.kmbi.mode === 'chair' ? '휠체어/보행<span class="kmode">(휠체어)</span>' : esc(nm)) + '</td>';
       for (var c = 0; c < 5; c++) { var on = r.kmbi.sel[i] !== null && Number(r.kmbi.sel[i]) === c; R += '<td>' + (on ? kmbiScores(i, r.kmbi.mode)[c] : '') + '</td>'; }
       R += '</tr>';
     }
