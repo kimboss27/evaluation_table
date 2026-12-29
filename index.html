@@ -774,7 +774,9 @@ input[type=date]::-webkit-calendar-picker-indicator{margin-left:auto}
 .client.sortable .cinfo{display:contents}
 .client.sortable .avatar{grid-column:1;grid-row:1 / span 2}
 .client.sortable .cname{grid-column:2;grid-row:1}
-.client.sortable .cscore{grid-column:3;grid-row:1;justify-self:end}
+.client.sortable .cscore,.client.sortable .cbirth{grid-column:3;grid-row:1;justify-self:end}
+.cbirth{flex:none;font-size:11px;font-weight:500;font-variant-numeric:tabular-nums;letter-spacing:-.02em;color:#475569;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:6px;padding:1.5px 5.5px;white-space:nowrap;line-height:1.35}
+.client.active .cbirth{background:rgba(15,118,110,.1);border-color:rgba(15,118,110,.22);color:var(--teal-700)}
 .client.sortable .cmeta{grid-column:2 / 4;grid-row:2;white-space:normal;word-break:keep-all;overflow-wrap:anywhere}
 @media(max-width:900px){.client.sortable .clientbtn{grid-template-columns:30px minmax(0,1fr) auto;column-gap:6px}}
 
@@ -2187,14 +2189,14 @@ if (typeof globalThis !== 'undefined') {
     if (q && state.clients.length > 1) h += '<li class="reorderhint">검색 중에는 순서를 바꿀 수 없습니다. 검색어를 지워 주세요.</li>';
     if (!list.length) h += '<li class="empty">검색 결과가 없습니다.</li>';
     list.forEach(function (c) {
-      var t = kmbiTotal(c);
+      var birthTag = c.birth ? '<span class="cbirth" title="생년월일">' + esc(c.birth) + '</span>' : '';
       var initial = (c.name || '?').trim().charAt(0) || '?';
       var reorderId = esc(c.id);
       var reorderName = esc(c.name || '(이름 없음)');
       var reorderIndex = list.indexOf(c);
       var grip = sortable ? '<span class="cgrip" draggable="true" title="드래그하여 순서 변경" aria-hidden="true"><svg width="10" height="16" viewBox="0 0 10 16" fill="currentColor"><circle cx="3" cy="3" r="1.2"/><circle cx="7" cy="3" r="1.2"/><circle cx="3" cy="8" r="1.2"/><circle cx="7" cy="8" r="1.2"/><circle cx="3" cy="13" r="1.2"/><circle cx="7" cy="13" r="1.2"/></svg></span>' : '';
       var moves = sortable ? '<span class="cmove"><button type="button" class="cmovebtn" data-move="up" data-reorder="' + reorderId + '" title="위로 이동" aria-label="' + reorderName + ' 위로 이동"' + (reorderIndex === 0 ? ' disabled' : '') + '><span aria-hidden="true">▲</span></button><button type="button" class="cmovebtn" data-move="down" data-reorder="' + reorderId + '" title="아래로 이동" aria-label="' + reorderName + ' 아래로 이동"' + (reorderIndex === list.length - 1 ? ' disabled' : '') + '><span aria-hidden="true">▼</span></button></span>' : '';
-      h += '<li class="client' + (sortable ? ' sortable' : '') + (c.id === state.currentId ? ' active' : '') + '" data-id="' + c.id + '">' + grip + '<button type="button" class="clientbtn" data-act="switch" data-id="' + c.id + '"><span class="avatar">' + esc(initial) + '</span><span class="cinfo"><span class="cname">' + esc(c.name || '(이름 없음)') + '</span><span class="cmeta">' + esc(c.evalDate || '') + (c.disability ? ' · ' + esc(c.disability) : '') + '</span></span><span class="cscore ' + depClass(t) + '">' + t + '</span></button>' + moves + '<span class="cacts"><button type="button" class="iconbtn" data-act="dup" data-id="' + c.id + '" title="복제" aria-label="복제"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg></button><button type="button" class="iconbtn danger" data-act="del" data-id="' + c.id + '" title="삭제" aria-label="삭제"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button></span></li>';
+      h += '<li class="client' + (sortable ? ' sortable' : '') + (c.id === state.currentId ? ' active' : '') + '" data-id="' + c.id + '">' + grip + '<button type="button" class="clientbtn" data-act="switch" data-id="' + c.id + '"><span class="avatar">' + esc(initial) + '</span><span class="cinfo"><span class="cname">' + esc(c.name || '(이름 없음)') + '</span><span class="cmeta">' + esc(c.evalDate || '') + (c.disability ? ' · ' + esc(c.disability) : '') + '</span></span>' + birthTag + '</button>' + moves + '<span class="cacts"><button type="button" class="iconbtn" data-act="dup" data-id="' + c.id + '" title="복제" aria-label="복제"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg></button><button type="button" class="iconbtn danger" data-act="del" data-id="' + c.id + '" title="삭제" aria-label="삭제"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg></button></span></li>';
     });
     $('#clientList').innerHTML = h;
     $('#clientCount').textContent = state.clients.length + '명';
