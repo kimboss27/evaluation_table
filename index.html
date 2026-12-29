@@ -1467,7 +1467,7 @@ function buildSectionXml(sectionXml, rec, hlMap) {
       d.setCellText(T.KMBI, 2 + c, 1 + i, val);
     }
   }
-  if (!secOff('kmbi') && rec.kmbi.mode === 'chair') d.setCellText(T.KMBI, 1, 9, '휠체어/보행(휠체어)');
+  if (!secOff('kmbi')) d.setCellText(T.KMBI, 1, 9, rec.kmbi.mode === 'chair' ? '휠체어/보행(휠체어)' : '휠체어/보행(보행)');
   d.setCellText(T.KMBI, 1, 4, '화장실 사용');
   d.setCellText(T.KMBI, 1, 5, '계단 오르기');
   d.setCellText(T.KMBI, 1, 6, '옷 입기');
@@ -2506,8 +2506,7 @@ if (typeof globalThis !== 'undefined') {
     R += '<div class="psub">수정된바델지수 <i>K-MBI</i></div><table class="pt kmbi"><colgroup><col style="width:6%"><col style="width:34%"><col style="width:12%"><col style="width:12%"><col style="width:12%"><col style="width:12%"><col style="width:12%"></colgroup><tr><th></th><th>항목</th>' + KMBI_LEVELS.map(function (l) { return '<th>' + l.replace(' ', '<br>') + '</th>'; }).join('') + '</tr>';
     for (var i = 0; i < 10; i++) {
       var nm = KMBI_ROWS[i].name;
-      if (i === 8 && r.kmbi.mode === 'chair') nm = '휠체어/보행(휠체어)';
-      R += '<tr><th>' + (i + 1) + '</th><td>' + (i === 8 && r.kmbi.mode === 'chair' ? '휠체어/보행<span class="kmode">(휠체어)</span>' : esc(nm)) + '</td>';
+      R += '<tr><th>' + (i + 1) + '</th><td>' + (i === 8 ? '휠체어/보행<span class="kmode">(' + (r.kmbi.mode === 'chair' ? '휠체어' : '보행') + ')</span>' : esc(nm)) + '</td>';
       for (var c = 0; c < 5; c++) { var on = r.kmbi.sel[i] !== null && Number(r.kmbi.sel[i]) === c; R += '<td>' + (on ? kmbiScores(i, r.kmbi.mode)[c] : '') + '</td>'; }
       R += '</tr>';
     }
