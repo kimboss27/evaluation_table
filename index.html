@@ -854,6 +854,21 @@ input[type=date]::-webkit-calendar-picker-indicator{margin-left:auto}
 .finput{width:100%;min-height:44px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:2px 0 14px;font-size:16px}
 .client .cacts .iconbtn.folderbtn{color:var(--muted)}
 @media print{.fmenu,.folderlabel,.folderhead{display:none!important}}
+
+/* ---------- ROM / MAS 섹션 comment ---------- */
+.seccomment{display:flex;flex-direction:column;gap:6px;margin-top:12px}
+.seccomment > span{font-size:13px;font-weight:700;color:var(--slate)}
+.seccomment textarea{width:100%;min-height:64px;resize:vertical;font-size:14px;line-height:1.45}
+.mashead,.masrow{grid-template-columns:140px minmax(0,1fr) minmax(0,1fr)}
+@media (max-width:1024px){.mashead,.masrow{grid-template-columns:110px minmax(0,1fr) minmax(0,1fr)}}
+@media (max-width:900px){.masrow{grid-template-columns:1fr 1fr}}
+@media (max-width:768px){.seccomment textarea{font-size:16px}}
+@media print{
+  .pt tr.cmtrow th{width:18%;background:#f1f5f9!important;text-align:center}
+  .pt tr.cmtrow td.cmt{text-align:left!important;padding-left:8px;white-space:pre-wrap;word-break:break-word}
+  .pt.mascmt{margin-top:6px}
+  .pt.mascmt th{width:18%}
+}
 </style>
 </head>
 <body>
@@ -995,7 +1010,7 @@ var MAS_LE_ALL = [
 ];
 var MAS_UE = MAS_UE_ALL.filter(function (x) { return x.def; }).map(function (x) { return [x.joint, x.motion]; });
 var MAS_LE = MAS_LE_ALL.filter(function (x) { return x.def; }).map(function (x) { return [x.joint, x.motion]; });
-function masDefaultList(all) { return all.map(function (x) { return { key: x.key, on: !!x.def, r: '', l: '', c: '' }; }); }
+function masDefaultList(all) { return all.map(function (x) { return { key: x.key, on: !!x.def, r: '', l: '' }; }); }
 /* 이전 저장본(키 없는 5개/3개 배열)은 기본 동작 위치에 대응시키고, 새 형식은 key로 대응 */
 function normalizeMasList(all, arr) {
   var out = masDefaultList(all);
@@ -1010,7 +1025,6 @@ function normalizeMasList(all, arr) {
       o.on = (m.on === undefined || m.on === null) ? !!all[out.indexOf(o)].def : m.on !== false;
       o.r = m.r === undefined || m.r === null ? '' : m.r;
       o.l = m.l === undefined || m.l === null ? '' : m.l;
-      o.c = m.c === undefined || m.c === null ? '' : m.c;
     });
   } else {
     var di = 0;
@@ -1020,7 +1034,6 @@ function normalizeMasList(all, arr) {
       out[i].on = true;
       out[i].r = m.r === undefined || m.r === null ? '' : m.r;
       out[i].l = m.l === undefined || m.l === null ? '' : m.l;
-      out[i].c = m.c === undefined || m.c === null ? '' : m.c;
     });
   }
   return out;
@@ -1069,7 +1082,7 @@ function newRecord() {
     id: uid(),
     name: '', birth: '', age: '', disability: '',
     evalDate: todayStr(), evaluator: DEFAULT_EVALUATOR, footer: DEFAULT_FOOTER,
-    rom: { ueR: '', ueL: '', leR: '', leL: '' },
+    rom: { ueR: '', ueL: '', leR: '', leL: '', comment: '' },
     mas: { ue: masDefaultList(MAS_UE_ALL), le: masDefaultList(MAS_LE_ALL) },
     mmt: { ueR: '', ueL: '', leR: '', leL: '' },
     gmfcs: '',
@@ -1100,6 +1113,27 @@ function normalizeRecord(r) {
   out.mas = { ue: base.mas.ue, le: base.mas.le };
   out.mas.ue = normalizeMasList(MAS_UE_ALL, r.mas && r.mas.ue);
   out.mas.le = normalizeMasList(MAS_LE_ALL, r.mas && r.mas.le);
+  out.rom.comment = (r.rom && r.rom.comment !== undefined && r.rom.comment !== null) ? String(r.rom.comment) : '';
+  // MAS 코멘트: 섹션 전체에 하나. 예전 저장본의 동작별 코멘트(m.c)는 한 번만 합쳐서 옮김
+  var masComment = (r.mas && r.mas.comment !== undefined && r.mas.comment !== null) ? String(r.mas.comment) : '';
+  if (!masComment.trim() && r.mas) {
+    var legacy = [];
+    [['ue', MAS_UE_ALL], ['le', MAS_LE_ALL]].forEach(function (g) {
+      var arr = r.mas[g[0]];
+      if (!Array.isArray(arr)) return;
+      var keyed = arr.some(function (m) { return m && typeof m === 'object' && m.key; });
+      var di = 0;
+      g[1].forEach(function (x, i) {
+        var m;
+        if (keyed) m = arr.filter(function (y) { return y && y.key === x.key; })[0];
+        else { if (!x.def) return; m = arr[di++]; }
+        var c = m && m.c !== undefined && m.c !== null ? String(m.c).trim() : '';
+        if (c) legacy.push(x.joint + ' ' + x.motion + ': ' + c);
+      });
+    });
+    if (legacy.length) masComment = legacy.join('\n');
+  }
+  out.mas.comment = masComment;
   var srcVas = (r.vas && Array.isArray(r.vas)) ? r.vas : [];
   out.vas = srcVas.map(function (v) {
     v = v || {};
@@ -1390,8 +1424,105 @@ function stripListMarkers(lines) {
 }
 function splitLines(s) { return String(s || '').replace(/\r\n?/g, '\n').split('\n'); }
 
+
+/* ---------- ROM / MAS comment 행 (HWPX) ----------
+   MAS U/E·L/E 표: 동작별 comment 열(마지막 열)을 없애고 R/L 칸을 넓힘
+   ROM 표, MAS L/E 표: 맨 아래에 comment 라벨 + 값(나머지 열 병합) 행 추가 */
+function hxCells(xml, row) { return directChildren(xml, 'hp:tc', row.openEnd, row.closeStart); }
+function hxCellCol(xml, c) { var m = xml.slice(c.start, c.end).match(/<hp:cellAddr colAddr="(\d+)"/); return m ? +m[1] : -1; }
+function hxSetCellWidth(cellXml, w) { return cellXml.replace(/(<hp:cellSz width=")\d+(")/, '$1' + w + '$2'); }
+function hxSetCellAddr(cellXml, col, row) { return cellXml.replace(/<hp:cellAddr colAddr="\d+" rowAddr="\d+"\s*\/>/, '<hp:cellAddr colAddr="' + col + '" rowAddr="' + row + '"/>'); }
+function hxSetCellSpan(cellXml, colSpan) { return cellXml.replace(/(<hp:cellSpan colSpan=")\d+(")/, '$1' + colSpan + '$2'); }
+function hxSetCellBorder(cellXml, bf) { return cellXml.replace(/^(<hp:tc\b[^>]*\sborderFillIDRef=")\d+(")/, '$1' + bf + '$2'); }
+function hxCellText(cellXml, text, align) {
+  // 첫 문단만 남기고 텍스트 설정, linesegarray 제거
+  var sub = findElement(cellXml, 'hp:subList', 0, cellXml.length);
+  var paras = directChildren(cellXml, 'hp:p', sub.openEnd, sub.closeStart);
+  var first = cellXml.slice(paras[0].start, paras[0].end);
+  first = setParagraphText(first, text);
+  if (align) first = first.replace(/^(<hp:p\b[^>]*\sparaPrIDRef=")[^"]+(")/, '$1' + align + '$2');
+  return cellXml.slice(0, paras[0].start) + first + cellXml.slice(paras[paras.length - 1].end);
+}
+function hxRemoveMasCommentColumn(xml) {
+  [T.MAS_UE, T.MAS_LE].forEach(function (tid) {
+    var tbl = locateTable(xml, tid);
+    var open = xml.slice(tbl.start, tbl.openEnd);
+    if (/colCnt="4"/.test(open)) return; // 이미 처리됨
+    var rows = directChildren(xml, 'hp:tr', tbl.openEnd, tbl.closeStart);
+    var ops = [];
+    var colW = {};
+    rows.forEach(function (row) {
+      hxCells(xml, row).forEach(function (c) {
+        var cx = xml.slice(c.start, c.end);
+        var col = hxCellCol(xml, c);
+        var span = +((cx.match(/colSpan="(\d+)"/) || [0, 1])[1]);
+        var w = +((cx.match(/<hp:cellSz width="(\d+)"/) || [0, 0])[1]);
+        if (span === 1 && colW[col] === undefined) colW[col] = w;
+      });
+    });
+    var total = 0; for (var k in colW) total += colW[k];
+    var keep = colW[0] + colW[1];
+    var rest = total - keep;
+    var wR = Math.floor(rest / 2), wL = rest - wR;
+    var newW = { 0: colW[0], 1: colW[1], 2: wR, 3: wL };
+    rows.forEach(function (row) {
+      hxCells(xml, row).forEach(function (c) {
+        var cx = xml.slice(c.start, c.end);
+        var col = hxCellCol(xml, c);
+        if (col === 4) { ops.push({ start: c.start, end: c.end, replacement: '' }); return; }
+        var span = +((cx.match(/colSpan="(\d+)"/) || [0, 1])[1]);
+        var w = span > 1 ? keep : newW[col];
+        ops.push({ start: c.start, end: c.end, replacement: hxSetCellWidth(cx, w) });
+      });
+    });
+    ops.push({ start: tbl.start, end: tbl.openEnd, replacement: open.replace(/colCnt="5"/, 'colCnt="4"') });
+    ops.sort(function (a, b) { return b.start - a.start; });
+    ops.forEach(function (o) { xml = xml.slice(0, o.start) + o.replacement + xml.slice(o.end); });
+  });
+  return xml;
+}
+function hxAppendCommentRow(xml, tid, labelWidth, valueWidth, valueSpan) {
+  var tbl = locateTable(xml, tid);
+  var rows = directChildren(xml, 'hp:tr', tbl.openEnd, tbl.closeStart);
+  var last = rows[rows.length - 1];
+  var cells = hxCells(xml, last);
+  var lastRowAddr = +((xml.slice(cells[0].start, cells[0].end).match(/rowAddr="(\d+)"/) || [0, 0])[1]);
+  var newRow = lastRowAddr + 1;
+  var labelCell = xml.slice(cells[0].start, cells[0].end);
+  var valueCell = xml.slice(cells[cells.length - 1].start, cells[cells.length - 1].end);
+  var rowH = +((labelCell.match(/<hp:cellSz width="\d+" height="(\d+)"/) || [0, 1000])[1]);
+  labelCell = hxSetCellAddr(hxSetCellSpan(hxSetCellWidth(labelCell, labelWidth), 1), 0, newRow);
+  valueCell = hxSetCellAddr(hxSetCellSpan(hxSetCellWidth(valueCell, valueWidth), valueSpan), 1, newRow);
+  labelCell = hxCellText(labelCell, 'comment');
+  valueCell = hxCellText(valueCell, '');
+  var rowXml = '<hp:tr>' + labelCell + valueCell + '</hp:tr>';
+  xml = xml.slice(0, last.end) + rowXml + xml.slice(last.end);
+  tbl = locateTable(xml, tid);
+  var open = xml.slice(tbl.start, tbl.openEnd);
+  var rc = +((open.match(/rowCnt="(\d+)"/) || [0, rows.length])[1]);
+  open = open.replace(/rowCnt="\d+"/, 'rowCnt="' + (rc + 1) + '"');
+  xml = xml.slice(0, tbl.start) + open + xml.slice(tbl.openEnd);
+  tbl = locateTable(xml, tid);
+  var sz = findElement(xml, 'hp:sz', tbl.openEnd, tbl.closeStart);
+  if (sz) {
+    var szXml = xml.slice(sz.start, sz.end);
+    var h = +((szXml.match(/height="(\d+)"/) || [0, 0])[1]);
+    xml = xml.slice(0, sz.start) + szXml.replace(/height="\d+"/, 'height="' + (h + rowH) + '"') + xml.slice(sz.end);
+  }
+  return xml;
+}
+function hxCommentRow(xml, tid) { var tbl = locateTable(xml, tid); return directChildren(xml, 'hp:tr', tbl.openEnd, tbl.closeStart).length - 1; }
+function hxPrepareCommentTables(xml) {
+  xml = hxRemoveMasCommentColumn(xml);
+  // ROM: 7750 | 7750 + 7746
+  xml = hxAppendCommentRow(xml, T.ROM, 7750, 15496, 2);
+  // MAS L/E: 5195 | 2951 + 넓힌 R + 넓힌 L
+  xml = hxAppendCommentRow(xml, T.MAS_LE, 5195, 23385 - 5195, 3);
+  return xml;
+}
 function buildSectionXml(sectionXml, rec, hlMap) {
   hlMap = hlMap || {};
+  sectionXml = hxPrepareCommentTables(sectionXml);
   var d = new HwpxDoc(sectionXml);
   function hl(tableId, col, row) {
     var bf = d.getCellBorderFill(tableId, col, row);
@@ -1406,6 +1537,7 @@ function buildSectionXml(sectionXml, rec, hlMap) {
   if (!secOff('rom')) {
     d.setCellText(T.ROM, 1, 1, rec.rom.ueR); d.setCellText(T.ROM, 2, 1, rec.rom.ueL);
     d.setCellText(T.ROM, 1, 2, rec.rom.leR); d.setCellText(T.ROM, 2, 2, rec.rom.leL);
+    d.setCellText(T.ROM, 1, 3, rec.rom.comment || '');
   }
   // MAS
   if (!secOff('mas')) {
@@ -1418,15 +1550,14 @@ function buildSectionXml(sectionXml, rec, hlMap) {
           d.setCellText(grp[0], 1, row, sel.length ? sel[0].x.motion : '');
           d.setCellText(grp[0], 2, row, sel.length ? sel[0].m.r : '');
           d.setCellText(grp[0], 3, row, sel.length ? sel[0].m.l : '');
-          d.setCellText(grp[0], 4, row, sel.length ? sel[0].m.c : '');
         } else {
           d.setCellLines(grp[0], 1, row, sel.map(function (s) { return s.x.motion; }));
           d.setCellLines(grp[0], 2, row, sel.map(function (s) { return s.m.r; }));
           d.setCellLines(grp[0], 3, row, sel.map(function (s) { return s.m.l; }));
-          d.setCellLines(grp[0], 4, row, sel.map(function (s) { return s.m.c; }));
         }
       });
     });
+    d.setCellText(T.MAS_LE, 1, hxCommentRow(d.xml, T.MAS_LE), rec.mas.comment || '');
   }
   // MMT
   if (!secOff('mmt')) {
@@ -1960,7 +2091,8 @@ if (typeof globalThis !== 'undefined') {
       });
       h += '</div>';
     });
-    h += '</div><p class="hint">버튼을 한 번 누르면 선택되고, 다시 누르면 해제됩니다. 저장되는 값은 양식과 같은 <b>Full-ROM / 경도의 ROM 제한 / 중도의 ROM 제한</b>입니다.</p></section>';
+    h += '</div><label class="fld full seccomment"><span>comment</span>' + ta('rom.comment', r.rom.comment, 'rows="2" placeholder="ROM 관련 comment"') + '</label>';
+    h += '<p class="hint">버튼을 한 번 누르면 선택되고, 다시 누르면 해제됩니다. 저장되는 값은 양식과 같은 <b>Full-ROM / 경도의 ROM 제한 / 중도의 ROM 제한</b>입니다.</p></section>';
 
     // MAS
     var masOnCount = r.mas.ue.concat(r.mas.le).filter(function (m) { return m.on; }).length;
@@ -1996,7 +2128,7 @@ if (typeof globalThis !== 'undefined') {
     [['ue', 'U/E', '상지', MAS_UE_ALL], ['le', 'L/E', '하지', MAS_LE_ALL]].forEach(function (g) {
       if (!r.mas[g[0]].some(function (m) { return m.on; })) return;
       masAny = true;
-      h += '<div class="masgroup" data-grp="' + g[1] + '" data-grpko="' + g[2] + ' (' + g[1] + ')"><div class="mashead"><span class="grp">' + g[1] + '</span><span>R (우측)</span><span>L (좌측)</span><span>comment</span></div>';
+      h += '<div class="masgroup" data-grp="' + g[1] + '" data-grpko="' + g[2] + ' (' + g[1] + ')"><div class="mashead"><span class="grp">' + g[1] + '</span><span>R (우측)</span><span>L (좌측)</span></div>';
       g[3].forEach(function (row, i) {
         var m = r.mas[g[0]][i];
         if (!m.on) return;
@@ -2004,12 +2136,12 @@ if (typeof globalThis !== 'undefined') {
         h += '<div class="masrow' + (m.r !== '' && m.l !== '' ? ' done' : '') + '" data-masrow="' + g[0] + '.' + i + '"><div class="muscle"><b>' + row.joint + '</b><small>' + row.motion + '</small><span class="massum" data-massum="' + g[0] + '.' + i + '">' + masSummary(m) + '</span></div>';
         h += '<div class="mascell"><span class="mlabel">R</span>' + seg(base + 'r', MAS_OPTS, m.r, null, 'mas') + '</div>';
         h += '<div class="mascell"><span class="mlabel">L</span>' + seg(base + 'l', MAS_OPTS, m.l, null, 'mas') + '</div>';
-        h += '<div class="mascomment"><span class="mlabel">comment</span>' + inp(base + 'c', m.c, 'placeholder="comment"') + '</div>';
         h += '</div>';
       });
       h += '</div>';
     });
     if (!masAny) h += '<p class="masempty">선택된 MAS 동작이 없습니다. <b>세부 항목 선택</b>에서 평가할 동작을 켜 주세요.</p>';
+    h += '<label class="fld full seccomment"><span>comment</span>' + ta('mas.comment', r.mas.comment, 'rows="2" placeholder="MAS 전체 comment"') + '</label>';
     h += '<p class="hint">등급 버튼(0, 1, 1+, 2, 3, 4)을 눌러 선택하고, 같은 버튼을 다시 누르면 해제됩니다.</p>';
     h += '</section>';
 
@@ -2466,15 +2598,16 @@ if (typeof globalThis !== 'undefined') {
     var S = function (k) { return sectionOn(r, k); };
     var L = '';
     if (S('rom') || S('mas') || S('mmt') || S('gmfcs') || S('fbg')) L += '<div class="psec">▶ 관절 및 근 수행능력</div>';
-    if (S('rom')) L += '<div class="psub">관절가동범위 <i>ROM</i></div><table class="pt rom"><colgroup><col style="width:18%"><col style="width:41%"><col style="width:41%"></colgroup><tr><th></th><th>R</th><th>L</th></tr><tr><th>U/E</th>' + sel2(r.rom.ueR, r.rom.ueL) + '</tr><tr><th>L/E</th>' + sel2(r.rom.leR, r.rom.leL) + '</tr></table>';
+    if (S('rom')) L += '<div class="psub">관절가동범위 <i>ROM</i></div><table class="pt rom"><colgroup><col style="width:18%"><col style="width:41%"><col style="width:41%"></colgroup><tr><th></th><th>R</th><th>L</th></tr><tr><th>U/E</th>' + sel2(r.rom.ueR, r.rom.ueL) + '</tr><tr><th>L/E</th>' + sel2(r.rom.leR, r.rom.leL) + '</tr><tr class="cmtrow"><th>comment</th><td colspan="2" class="cmt">' + v(r.rom.comment).replace(/\n/g, '<br>') + '</td></tr></table>';
     if (S('mas')) {
     L += '<div class="psub">근육경직평가척도 <i>MAS</i></div>';
     [['ue', 'U/E', MAS_UE_ALL], ['le', 'L/E', MAS_LE_ALL]].forEach(function (g) {
       if (!r.mas[g[0]].some(function (m) { return m.on; })) return;
-      L += '<table class="pt mas"><colgroup><col style="width:24%"><col style="width:14%"><col style="width:13%"><col style="width:13%"><col style="width:36%"></colgroup><tr><th colspan="2">' + g[1] + '</th><th>R</th><th>L</th><th>comment</th></tr>';
-      g[2].forEach(function (row, i) { var m = r.mas[g[0]][i]; if (!m.on) return; L += '<tr><th>' + row.joint + '</th><th>' + row.motion + '</th><td>' + v(m.r) + '</td><td>' + v(m.l) + '</td><td>' + v(m.c) + '</td></tr>'; });
+      L += '<table class="pt mas"><colgroup><col style="width:34%"><col style="width:22%"><col style="width:22%"><col style="width:22%"></colgroup><tr><th colspan="2">' + g[1] + '</th><th>R</th><th>L</th></tr>';
+      g[2].forEach(function (row, i) { var m = r.mas[g[0]][i]; if (!m.on) return; L += '<tr><th>' + row.joint + '</th><th>' + row.motion + '</th><td>' + v(m.r) + '</td><td>' + v(m.l) + '</td></tr>'; });
       L += '</table>';
     });
+    L += '<table class="pt mascmt"><tr class="cmtrow"><th>comment</th><td class="cmt">' + v(r.mas.comment).replace(/\n/g, '<br>') + '</td></tr></table>';
     }
     if (S('mmt')) {
     L += '<div class="psub">근력측정검사 <i>MMT</i></div><table class="pt mmt"><colgroup><col style="width:18%"><col style="width:41%"><col style="width:41%"></colgroup><tr><th></th><th>R</th><th>L</th></tr><tr><th>U/E</th>' + sel2(r.mmt.ueR, r.mmt.ueL) + '</tr><tr><th>L/E</th>' + sel2(r.mmt.leR, r.mmt.leL) + '</tr></table>';
@@ -3307,7 +3440,7 @@ if (typeof globalThis !== 'undefined') {
       else if (act === 'recalcAge') { var a2 = calcAge(r.birth, r.evalDate); if (a2 !== '') { r.age = a2; var ai2 = $('[data-path="age"]'); if (ai2) ai2.value = a2; afterChange(); toast('나이를 다시 계산했습니다: ' + a2 + '세'); } else toast('생년월일을 확인해 주세요.', 'bad'); }
       else if (act === 'resetFbg') { r.fbg.desc = fbgAutoText(r.fbg.grade); var fd = $('[data-path="fbg.desc"]'); if (fd) fd.value = r.fbg.desc; afterChange(); }
       else if (act === 'romAllFull') { ['ueR', 'ueL', 'leR', 'leL'].forEach(function (k) { r.rom[k] = 'Full-ROM'; refreshSeg('rom.' + k); }); afterChange(); toast('ROM을 모두 Full-ROM으로 채웠습니다'); }
-      else if (act === 'romClear') { ['ueR', 'ueL', 'leR', 'leL'].forEach(function (k) { r.rom[k] = ''; refreshSeg('rom.' + k); }); afterChange(); }
+      else if (act === 'romClear') { ['ueR', 'ueL', 'leR', 'leL'].forEach(function (k) { r.rom[k] = ''; refreshSeg('rom.' + k); }); r.rom.comment = ''; var rcm = $('[data-path="rom.comment"]'); if (rcm) rcm.value = ''; afterChange(); }
       else if (act === 'masPickToggle') { masPickerOpen = !masPickerOpen; renderForm(); return; }
       else if (act === 'masPickDefault' || act === 'masPickAll') {
         var allOn = act === 'masPickAll';
@@ -3316,7 +3449,7 @@ if (typeof globalThis !== 'undefined') {
         return;
       }
       else if (act === 'masAllZero') { ['ue', 'le'].forEach(function (g) { r.mas[g].forEach(function (m, i) { if (!m.on) return; m.r = '0'; m.l = '0'; refreshSeg('mas.' + g + '.' + i + '.r'); refreshSeg('mas.' + g + '.' + i + '.l'); }); }); afterChange(); toast('MAS를 모두 0으로 채웠습니다'); }
-      else if (act === 'masClear') { ['ue', 'le'].forEach(function (g) { r.mas[g].forEach(function (m, i) { if (!m.on) return; m.r = ''; m.l = ''; refreshSeg('mas.' + g + '.' + i + '.r'); refreshSeg('mas.' + g + '.' + i + '.l'); }); }); afterChange(); }
+      else if (act === 'masClear') { ['ue', 'le'].forEach(function (g) { r.mas[g].forEach(function (m, i) { if (!m.on) return; m.r = ''; m.l = ''; refreshSeg('mas.' + g + '.' + i + '.r'); refreshSeg('mas.' + g + '.' + i + '.l'); }); }); r.mas.comment = ''; var mcm = $('[data-path="mas.comment"]'); if (mcm) mcm.value = ''; afterChange(); }
       else if (act === 'mmtAllNormal') { ['ueR', 'ueL', 'leR', 'leL'].forEach(function (k) { r.mmt[k] = 'Normal (5)'; var s = $('[data-path="mmt.' + k + '"]'); if (s) { s.value = 'Normal (5)'; s.classList.add('filled'); } }); afterChange(); toast('MMT를 모두 Normal (5)로 채웠습니다'); }
       else if (act === 'mmtCopyRL') { ['ue', 'le'].forEach(function (g) { r.mmt[g + 'L'] = r.mmt[g + 'R']; var s = $('[data-path="mmt.' + g + 'L"]'); if (s) { s.value = r.mmt[g + 'L']; s.classList.toggle('filled', !!s.value); } }); afterChange(); toast('R 값을 L에 복사했습니다'); }
       else if (act === 'resetForm') {
@@ -3464,8 +3597,10 @@ if (typeof globalThis !== 'undefined') {
     if ((c.vas || []).some(function (v) { return (v && String(v.item || '').trim()) || (v && v.score !== null && v.score !== undefined && v.score !== ''); })) return false;
     if (c.kmbi && (c.kmbi.sel || []).some(function (x) { return x !== null && x !== undefined; })) return false;
     var mas = c.mas || {};
-    var anyMas = ['ue', 'le'].some(function (g) { return (mas[g] || []).some(function (m) { return m && (m.r || m.l || m.c); }); });
+    var anyMas = ['ue', 'le'].some(function (g) { return (mas[g] || []).some(function (m) { return m && (m.r || m.l); }); });
     if (anyMas) return false;
+    if (mas.comment && String(mas.comment).trim()) return false;
+    if (c.rom && c.rom.comment && String(c.rom.comment).trim()) return false;
     var masSelChanged = [['ue', MAS_UE_ALL], ['le', MAS_LE_ALL]].some(function (g) { return (mas[g[0]] || []).some(function (m, i) { return m && m.on !== undefined && !!m.on !== !!(g[1][i] && g[1][i].def); }); });
     if (masSelChanged) return false;
     if (c.sections && SECTION_KEYS.some(function (k) { return c.sections[k] === false; })) return false;
